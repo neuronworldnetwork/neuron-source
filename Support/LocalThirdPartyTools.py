@@ -210,8 +210,8 @@ def credits_text_for_tool(tool_key):
     return '\n'.join(lines)
 
 
-def make_tool_icon(label, hue=200, size=(120, 80)):
-    """Neuron-made placeholder icon (initials on a tinted tile)."""
+def make_tool_icon(label, hue=200, size=(120, 80), installed=None):
+    """Neuron-made placeholder icon (initials on a tinted tile + ready/not-ready dot)."""
     w, h = int(size[0]), int(size[1])
     pm = QPixmap(w, h)
     pm.fill(Qt.GlobalColor.transparent)
@@ -232,9 +232,64 @@ def make_tool_icon(label, hue=200, size=(120, 80)):
         font = QFont('Segoe UI', 18, QFont.Weight.Bold)
         painter.setFont(font)
         painter.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, initials)
+        if installed is not None:
+            # Corner status badge: green = ready, red = needs download
+            dot_r = max(6, min(w, h) // 9)
+            cx = w - dot_r - 8
+            cy = h - dot_r - 8
+            ring = QColor(20, 24, 32, 220)
+            fill = QColor(46, 204, 113) if installed else QColor(231, 76, 60)
+            painter.setBrush(QBrush(ring))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawEllipse(cx - dot_r - 2, cy - dot_r - 2, (dot_r + 2) * 2, (dot_r + 2) * 2)
+            painter.setBrush(QBrush(fill))
+            painter.drawEllipse(cx - dot_r, cy - dot_r, dot_r * 2, dot_r * 2)
     finally:
         painter.end()
     return QIcon(pm)
+
+
+def populate_third_party_list(lst, kind_role, key_role, kind_value):
+    """
+    Fill a dedicated third-party QListWidget.
+    Visible text is Label - blurb only; license/status live in tooltip + icon dot.
+    """
+    if lst is None:
+        return
+    lst.setSortingEnabled(False)
+    try:
+        lst.setUniformItemSizes(False)
+    except Exception:
+        pass
+    lst.clear()
+    for row in local_tool_entries():
+        label = row.get('label') or row.get('key')
+        blurb = row.get('blurb') or 'Open-source tool for local work'
+        text = '%s - %s' % (label, blurb)
+        installed = bool(row.get('installed'))
+        license_name = row.get('license') or ''
+        status = 'Ready on this PC' if installed else 'Not downloaded yet'
+        tip_bits = [status]
+        if license_name:
+            tip_bits.append('License: %s' % license_name)
+        credits = (row.get('credits') or '').strip()
+        tooltip = '\n'.join(tip_bits)
+        if credits:
+            tooltip = tooltip + '\n\n' + credits
+        item = QListWidgetItem(text)
+        item.setData(kind_role, kind_value)
+        item.setData(key_role, row.get('key'))
+        item.setToolTip(tooltip)
+        try:
+            item.setIcon(make_tool_icon(label, row.get('hue') or 200, installed=installed))
+        except Exception:
+            pass
+        lst.addItem(item)
+
+
+def refresh_third_party_list(lst, kind_role, key_role, kind_value):
+    """Rebuild third-party tiles so ready dots update after install."""
+    populate_third_party_list(lst, kind_role, key_role, kind_value)
 
 
 def _invitation_for_tool(tool_key):
@@ -810,6 +865,15 @@ class LocalToolWorkspaceDialog(QDialog):
             QMessageBox.warning(self, self.label, body or 'Could not finish this job.')
 
 
+def _notify_tools_list_refresh():
+    cb = getattr(init, '_refresh_third_party_tools_list', None)
+    if callable(cb):
+        try:
+            cb()
+        except Exception:
+            pass
+
+
 def launch_local_tool(tool_key, parent=None):
     """Entry point from Tools.py double-click."""
     key = str(tool_key or '').strip()
@@ -824,6 +888,10 @@ def launch_local_tool(tool_key, parent=None):
                 prep.get('message') or 'Install was declined or failed.',
             )
             return
+        _notify_tools_list_refresh()
+    else:
+        # Keep dots honest if something was installed outside this session
+        _notify_tools_list_refresh()
     dlg = LocalToolWorkspaceDialog(key, parent=parent)
     try:
         from Support.Misc import focus_for_user_open

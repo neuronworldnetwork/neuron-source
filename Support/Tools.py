@@ -1,8 +1,10 @@
 import os
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QWidget, QListView, QListWidgetItem
+from PySide6.QtWidgets import (
+    QWidget, QListView, QListWidget, QVBoxLayout,
+    QLabel, QFrame, QSplitter, QSizePolicy,
+)
 
 import Support.Header as init
 from Support.BaseDialog import BaseDialog
@@ -10,6 +12,46 @@ from Support.GlobalStyle import main_dialog_style
 from Support.Header import neuron_viewer_dialog, newspapers_dialog
 from Support.Initializations import setShadowEffect
 from Support.ContextMenu import ctx_new_postIt_triggered
+
+_PANE_QSS = """
+QFrame#toolsPaneNeuron, QFrame#toolsPaneThirdParty {
+    background-color: rgba(18, 24, 38, 160);
+    border: 1px solid rgba(255, 255, 255, 28);
+    border-radius: 12px;
+}
+QLabel#toolsPaneTitle {
+    color: #f2f4f8;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding: 2px 2px 0px 2px;
+}
+QLabel#toolsPaneSubtitle {
+    color: #9aa3b5;
+    font-size: 11px;
+    padding: 0px 2px 6px 2px;
+}
+QFrame#toolsPaneAccent {
+    background-color: #3d8bfd;
+    border: none;
+    border-radius: 1px;
+    max-height: 2px;
+    min-height: 2px;
+}
+QFrame#toolsPaneAccentAlt {
+    background-color: #2ecc71;
+    border: none;
+    border-radius: 1px;
+    max-height: 2px;
+    min-height: 2px;
+}
+QListWidget#lstTools, QListWidget#lstThirdParty {
+    background-color: transparent;
+    border: none;
+    outline: none;
+    padding: 4px;
+}
+"""
 
 TOOL_CALCULATOR = 0
 TOOL_DICTIONARY = 1
@@ -117,11 +159,25 @@ def _stamp_tool_item_ids(lst):
     if lst is None:
         return
     lst.setSortingEnabled(False)
+    # Drop any leftover single-list section / third-party rows from older builds
+    stale = []
     for i in range(lst.count()):
         item = lst.item(i)
         if item is None:
             continue
-        if item.data(_TOOL_KIND_ROLE) in (_TOOL_KIND_SECTION, _TOOL_KIND_THIRD_PARTY):
+        kind = item.data(_TOOL_KIND_ROLE)
+        if kind in (_TOOL_KIND_SECTION, _TOOL_KIND_THIRD_PARTY):
+            stale.append(i)
+            continue
+        text = item.text() or ''
+        if text.strip() in ('NEURON TOOLS', 'THIRD PARTY TOOLS'):
+            stale.append(i)
+    for i in reversed(stale):
+        lst.takeItem(i)
+
+    for i in range(lst.count()):
+        item = lst.item(i)
+        if item is None:
             continue
         idx = _tool_index_from_text(item.text())
         if idx is None:
@@ -131,61 +187,32 @@ def _stamp_tool_item_ids(lst):
         item.setData(_TOOL_KIND_ROLE, _TOOL_KIND_NEURON)
 
 
-def _make_section_item(text):
-    item = QListWidgetItem(text)
-    item.setData(_TOOL_KIND_ROLE, _TOOL_KIND_SECTION)
-    item.setFlags(Qt.ItemFlag.ItemIsEnabled)
-    font = QFont(item.font())
-    font.setBold(True)
-    font.setPointSize(max(10, font.pointSize()))
-    item.setFont(font)
-    return item
+def _make_tools_pane(object_name, title, subtitle, accent_object_name, list_widget):
+    """Modern framed pane: title, accent line, list."""
+    frame = QFrame()
+    frame.setObjectName(object_name)
+    frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    lay = QVBoxLayout(frame)
+    lay.setContentsMargins(12, 12, 12, 12)
+    lay.setSpacing(6)
 
+    title_lbl = QLabel(title)
+    title_lbl.setObjectName('toolsPaneTitle')
+    lay.addWidget(title_lbl)
 
-def _populate_third_party_tools(lst):
-    """Append THIRD PARTY TOOLS section from the local curated catalog."""
-    if lst is None:
-        return
-    try:
-        from Support.LocalThirdPartyTools import local_tool_entries, make_tool_icon
-    except Exception as exc:
-        print('Local third-party tools unavailable: %s' % exc)
-        return
+    accent = QFrame()
+    accent.setObjectName(accent_object_name)
+    lay.addWidget(accent)
 
-    # Avoid duplicating if init_tools_ui runs more than once
-    for i in range(lst.count()):
-        it = lst.item(i)
-        if it and it.data(_TOOL_KIND_ROLE) == _TOOL_KIND_THIRD_PARTY:
-            return
+    sub_lbl = QLabel(subtitle)
+    sub_lbl.setObjectName('toolsPaneSubtitle')
+    sub_lbl.setWordWrap(True)
+    lay.addWidget(sub_lbl)
 
-    neuron_header = False
-    for i in range(lst.count()):
-        it = lst.item(i)
-        if it and it.data(_TOOL_KIND_ROLE) == _TOOL_KIND_SECTION and 'NEURON TOOLS' in (it.text() or ''):
-            neuron_header = True
-            break
-    if not neuron_header:
-        lst.insertItem(0, _make_section_item('NEURON TOOLS'))
-
-    lst.addItem(_make_section_item('THIRD PARTY TOOLS'))
-    for row in local_tool_entries():
-        status = 'installed' if row.get('installed') else 'not installed'
-        license_name = row.get('license') or ''
-        text = '%s - %s (%s%s)' % (
-            row.get('label') or row.get('key'),
-            row.get('blurb') or 'Open-source tool for local work',
-            status,
-            (', %s' % license_name) if license_name else '',
-        )
-        item = QListWidgetItem(text)
-        item.setData(_TOOL_KIND_ROLE, _TOOL_KIND_THIRD_PARTY)
-        item.setData(_TOOL_TP_KEY_ROLE, row.get('key'))
-        item.setToolTip(row.get('credits') or text)
-        try:
-            item.setIcon(make_tool_icon(row.get('label') or row.get('key'), row.get('hue') or 200))
-        except Exception:
-            pass
-        lst.addItem(item)
+    list_widget.setParent(frame)
+    list_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    lay.addWidget(list_widget, 1)
+    return frame
 
 
 def _focus_launched_tool(idx):
@@ -256,6 +283,9 @@ class Tools(BaseDialog):
         self.btnToolsIcons = None
         self.btnToolsDetails = None
         self.lstTools = None
+        self.lstThirdParty = None
+        self._tools_splitter = None
+        self._dual_pane_built = False
         init.tools_dialog = self
 
         # Set window properties
@@ -319,35 +349,145 @@ class Tools(BaseDialog):
         except Exception as e:
             print(f"Error finding and storing widgets: {e}")
 
+    def _build_dual_pane_layout(self):
+        """Wrap lstTools + new lstThirdParty in two modern side-by-side panes."""
+        if self._dual_pane_built or not self.lstTools:
+            return
+        parent = self.lstTools.parentWidget()
+        parent_lay = parent.layout() if parent else None
+        if parent_lay is None:
+            return
+
+        insert_at = -1
+        for i in range(parent_lay.count()):
+            item = parent_lay.itemAt(i)
+            if item is not None and item.widget() is self.lstTools:
+                insert_at = i
+                break
+        if insert_at < 0:
+            return
+
+        # Remove lstTools from the row; keep the Icons/Details column intact
+        parent_lay.takeAt(insert_at)
+        self.lstTools.setParent(None)
+
+        self.lstThirdParty = QListWidget()
+        self.lstThirdParty.setObjectName('lstThirdParty')
+        self.lstThirdParty.setSortingEnabled(False)
+        self.lstThirdParty.setViewMode(QListView.ViewMode.IconMode)
+        self.lstThirdParty.setResizeMode(QListView.ResizeMode.Adjust)
+        self.lstThirdParty.setMovement(QListView.Movement.Static)
+        self.lstThirdParty.setWrapping(True)
+        self.lstThirdParty.setWordWrap(True)
+        self.lstThirdParty.setSpacing(10)
+        self.lstThirdParty.setIconSize(self.lstTools.iconSize())
+        self.lstThirdParty.setGridSize(self.lstTools.gridSize())
+        self.lstThirdParty.setUniformItemSizes(False)
+        try:
+            self.lstThirdParty.setStyleSheet(self.lstTools.styleSheet())
+        except Exception:
+            pass
+
+        neuron_pane = _make_tools_pane(
+            'toolsPaneNeuron',
+            'NEURON TOOLS',
+            'Built-in apps for everyday work on Neuron',
+            'toolsPaneAccent',
+            self.lstTools,
+        )
+        third_pane = _make_tools_pane(
+            'toolsPaneThirdParty',
+            'THIRD PARTY TOOLS',
+            'Open-source apps for this PC  |  green ready  |  red needs download',
+            'toolsPaneAccentAlt',
+            self.lstThirdParty,
+        )
+
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.setObjectName('toolsDualSplitter')
+        splitter.setChildrenCollapsible(False)
+        splitter.addWidget(neuron_pane)
+        splitter.addWidget(third_pane)
+        splitter.setStretchFactor(0, 55)
+        splitter.setStretchFactor(1, 45)
+        splitter.setSizes([560, 420])
+        self._tools_splitter = splitter
+
+        parent_lay.insertWidget(insert_at, splitter, 1)
+
+        host = self.tab or self.content_area
+        if host is not None:
+            host.setStyleSheet((host.styleSheet() or '') + '\n' + _PANE_QSS)
+
+        self._dual_pane_built = True
+
+    def refresh_third_party_list(self):
+        """Rebuild third-party tiles (ready dots) after install."""
+        if not self.lstThirdParty:
+            return
+        try:
+            from Support.LocalThirdPartyTools import populate_third_party_list
+            populate_third_party_list(
+                self.lstThirdParty,
+                _TOOL_KIND_ROLE,
+                _TOOL_TP_KEY_ROLE,
+                _TOOL_KIND_THIRD_PARTY,
+            )
+        except Exception as exc:
+            print('Third-party tools refresh failed: %s' % exc)
+
     def init_tools_ui(self):
         """
         Initialize the tools UI after it's loaded.
         """
         try:
-            # Setup tools-specific functionality
             if hasattr(self, 'lstTools') and self.lstTools:
-                # Keep Tools.ui insertion order (= TOOL_* indices). Alphabetical
-                # sort + translated labels made row() open the wrong tool.
+                # Keep Tools.ui insertion order (= TOOL_* indices).
                 self.lstTools.setSortingEnabled(False)
                 try:
                     self.lstTools.setUniformItemSizes(False)
                 except Exception:
                     pass
                 _stamp_tool_item_ids(self.lstTools)
-                _populate_third_party_tools(self.lstTools)
+                self._build_dual_pane_layout()
                 self.lstTools.setViewMode(QListView.ViewMode.IconMode)
-                # Connect double-click event
+                self.refresh_third_party_list()
+                if self.lstThirdParty is not None:
+                    self.lstThirdParty.setViewMode(QListView.ViewMode.IconMode)
+
                 try:
                     self.lstTools.itemDoubleClicked.disconnect(self.handle_tool_double_click)
                 except Exception:
                     pass
                 self.lstTools.itemDoubleClicked.connect(self.handle_tool_double_click)
 
+                if self.lstThirdParty is not None:
+                    try:
+                        self.lstThirdParty.itemDoubleClicked.disconnect(
+                            self.handle_third_party_double_click
+                        )
+                    except Exception:
+                        pass
+                    self.lstThirdParty.itemDoubleClicked.connect(
+                        self.handle_third_party_double_click
+                    )
+
+            # Refresh callback while Tools stays open during third-party launch
+            init._refresh_third_party_tools_list = self.refresh_third_party_list
+
             # Connect button events
             if hasattr(self, 'btnToolsIcons') and self.btnToolsIcons:
+                try:
+                    self.btnToolsIcons.clicked.disconnect(self.handle_show_tools_icons)
+                except Exception:
+                    pass
                 self.btnToolsIcons.clicked.connect(self.handle_show_tools_icons)
-                
+
             if hasattr(self, 'btnToolsDetails') and self.btnToolsDetails:
+                try:
+                    self.btnToolsDetails.clicked.disconnect(self.handle_show_tools_details)
+                except Exception:
+                    pass
                 self.btnToolsDetails.clicked.connect(self.handle_show_tools_details)
 
         except Exception as e:
@@ -356,6 +496,11 @@ class Tools(BaseDialog):
     def _close_tools_for_launch(self):
         """Close Tools so its teardown cannot steal focus from the launched tool."""
         self._is_closing = True
+        try:
+            if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+                init._refresh_third_party_tools_list = None
+        except Exception:
+            pass
         try:
             from Support.BaseDialog import clear_function_window_reclaim_suppress
             clear_function_window_reclaim_suppress()
@@ -370,22 +515,30 @@ class Tools(BaseDialog):
         self.hide()
         self.close()
 
+    def handle_third_party_double_click(self, item):
+        """Launch a local third-party tool; keep Tools open so status dots can refresh."""
+        try:
+            if item is None:
+                return
+            tool_key = item.data(_TOOL_TP_KEY_ROLE)
+            if not tool_key:
+                return
+            from Support.LocalThirdPartyTools import launch_local_tool
+            launch_local_tool(str(tool_key), parent=self)
+        except Exception as e:
+            print('Error starting third-party tool: %s' % e)
+
     def handle_tool_double_click(self, item):
         """
-        Handle double-click on a tool item to start the tool.
+        Handle double-click on a Neuron tool item to start the tool.
         """
         try:
             kind = item.data(_TOOL_KIND_ROLE) if item is not None else None
             if kind == _TOOL_KIND_SECTION:
                 return
-
             if kind == _TOOL_KIND_THIRD_PARTY:
-                tool_key = item.data(_TOOL_TP_KEY_ROLE)
-                if not tool_key:
-                    return
-                self._close_tools_for_launch()
-                from Support.LocalThirdPartyTools import launch_local_tool
-                launch_local_tool(str(tool_key), parent=None)
+                # Safety: third-party rows belong on lstThirdParty now
+                self.handle_third_party_double_click(item)
                 return
 
             idx = _tool_index_from_item(item)
@@ -409,6 +562,8 @@ class Tools(BaseDialog):
                 self.btnToolsDetails.setChecked(False)
             if hasattr(self, 'lstTools') and self.lstTools:
                 self.lstTools.setViewMode(QListView.ViewMode.IconMode)
+            if getattr(self, 'lstThirdParty', None) is not None:
+                self.lstThirdParty.setViewMode(QListView.ViewMode.IconMode)
         except Exception as e:
             print(f"Error switching to icon mode: {e}")
 
@@ -421,6 +576,8 @@ class Tools(BaseDialog):
                 self.btnToolsIcons.setChecked(False)
             if hasattr(self, 'lstTools') and self.lstTools:
                 self.lstTools.setViewMode(QListView.ViewMode.ListMode)
+            if getattr(self, 'lstThirdParty', None) is not None:
+                self.lstThirdParty.setViewMode(QListView.ViewMode.ListMode)
         except Exception as e:
             print(f"Error switching to details mode: {e}")
 
@@ -428,6 +585,11 @@ class Tools(BaseDialog):
         """
         Close the dialog and clean up resources.
         """
+        try:
+            if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+                init._refresh_third_party_tools_list = None
+        except Exception:
+            pass
         try:
             init.taskbar.remove_user_icon("Tools.webp")
         except:
@@ -448,6 +610,11 @@ class Tools(BaseDialog):
             self.animate_slide_out()
             event.ignore()  # Prevent immediate close
         else:
+            try:
+                if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+                    init._refresh_third_party_tools_list = None
+            except Exception:
+                pass
             # Ensure proper cleanup when closing
             if init.tools_dialog == self:
                 init.taskbar.remove_user_icon("Tools.webp")
@@ -619,12 +786,18 @@ def start_tool_by_index(parent_widget, idx):
 def show_tools_icons(self):
     self.main_tab.btnToolsDetails.setChecked(False)
     self.main_tab.lstTools.setViewMode(QListView.ViewMode.IconMode)
+    lst_tp = getattr(self.main_tab, 'lstThirdParty', None)
+    if lst_tp is not None:
+        lst_tp.setViewMode(QListView.ViewMode.IconMode)
 
 
 # Tools details
 def show_tools_details(self):
     self.main_tab.btnToolsIcons.setChecked(False)
     self.main_tab.lstTools.setViewMode(QListView.ViewMode.ListMode)
+    lst_tp = getattr(self.main_tab, 'lstThirdParty', None)
+    if lst_tp is not None:
+        lst_tp.setViewMode(QListView.ViewMode.ListMode)
 
 
 # Helper function for backward compatibility
