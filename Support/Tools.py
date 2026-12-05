@@ -1,6 +1,6 @@
 import os
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QObject, Signal, QThread
 from PySide6.QtWidgets import (
     QWidget, QListView, QListWidget, QVBoxLayout,
     QLabel, QFrame, QSplitter, QSizePolicy,
@@ -440,7 +440,7 @@ class Tools(BaseDialog):
         self._dual_pane_built = True
         print('Tools dual-pane layout ready')
 
-    def refresh_third_party_list(self):
+    def refresh_third_party_list(self, check_installed=True):
         """Rebuild third-party tiles (ready dots) after install."""
         if not self.lstThirdParty:
             return
@@ -451,9 +451,58 @@ class Tools(BaseDialog):
                 _TOOL_KIND_ROLE,
                 _TOOL_TP_KEY_ROLE,
                 _TOOL_KIND_THIRD_PARTY,
+                check_installed=check_installed,
             )
         except Exception as exc:
             print('Third-party tools refresh failed: %s' % exc)
+
+    def _start_third_party_status_scan(self):
+        """Probe install status off the GUI thread; update dots when done."""
+        if not self.lstThirdParty:
+            return
+        # Avoid stacking scans if Tools is reopened quickly
+        if getattr(self, '_tp_scan_thread', None) is not None:
+            try:
+                if self._tp_scan_thread.isRunning():
+                    return
+            except Exception:
+                pass
+
+        class _ScanWorker(QObject):
+            finished = Signal(dict)
+
+            def run(self):
+                try:
+                    from Support.LocalThirdPartyTools import scan_install_statuses
+                    self.finished.emit(scan_install_statuses() or {})
+                except Exception:
+                    self.finished.emit({})
+
+        thread = QThread(self)
+        worker = _ScanWorker()
+        worker.moveToThread(thread)
+        self._tp_scan_thread = thread
+        self._tp_scan_worker = worker
+        thread.started.connect(worker.run)
+
+        def _apply(status_map):
+            try:
+                thread.quit()
+            except Exception:
+                pass
+            if not self.lstThirdParty:
+                return
+            try:
+                from Support.LocalThirdPartyTools import apply_install_statuses_to_list
+                apply_install_statuses_to_list(
+                    self.lstThirdParty, status_map or {}, _TOOL_TP_KEY_ROLE,
+                )
+            except Exception as exc:
+                print('Third-party status apply failed: %s' % exc)
+
+        worker.finished.connect(_apply)
+        thread.finished.connect(thread.deleteLater)
+        thread.start()
 
     def init_tools_ui(self):
         """
@@ -470,9 +519,10 @@ class Tools(BaseDialog):
                 _stamp_tool_item_ids(self.lstTools)
                 self._build_dual_pane_layout()
                 self.lstTools.setViewMode(QListView.ViewMode.IconMode)
-                self.refresh_third_party_list()
                 if self.lstThirdParty is not None:
                     self.lstThirdParty.setViewMode(QListView.ViewMode.IconMode)
+                # Fill third-party after Tools paints; PATH/install scan stays off UI thread
+                QTimer.singleShot(0, self._populate_tp_fast_then_scan)
 
                 try:
                     self.lstTools.itemDoubleClicked.disconnect(self.handle_tool_double_click)
@@ -492,7 +542,7 @@ class Tools(BaseDialog):
                     )
 
             # Refresh callback while Tools stays open during third-party launch
-            init._refresh_third_party_tools_list = self.refresh_third_party_list
+            init._refresh_third_party_tools_list = self._refresh_third_party_after_change
 
             # Connect button events
             if hasattr(self, 'btnToolsIcons') and self.btnToolsIcons:
@@ -512,11 +562,25 @@ class Tools(BaseDialog):
         except Exception as e:
             print(f"Error initializing tools UI: {e}")
 
+    def _populate_tp_fast_then_scan(self):
+        """Populate tiles without PATH probes, then scan ready/not-ready in background."""
+        self.refresh_third_party_list(check_installed=False)
+        self._start_third_party_status_scan()
+
+    def _refresh_third_party_after_change(self):
+        """Non-blocking refresh used after local install (keeps Tools responsive)."""
+        try:
+            from Support.LocalThirdPartyTools import invalidate_install_status_cache
+            invalidate_install_status_cache()
+        except Exception:
+            pass
+        self._populate_tp_fast_then_scan()
+
     def _close_tools_for_launch(self):
         """Close Tools so its teardown cannot steal focus from the launched tool."""
         self._is_closing = True
         try:
-            if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+            if getattr(init, '_refresh_third_party_tools_list', None) == self._refresh_third_party_after_change:
                 init._refresh_third_party_tools_list = None
         except Exception:
             pass
@@ -605,7 +669,7 @@ class Tools(BaseDialog):
         Close the dialog and clean up resources.
         """
         try:
-            if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+            if getattr(init, '_refresh_third_party_tools_list', None) == self._refresh_third_party_after_change:
                 init._refresh_third_party_tools_list = None
         except Exception:
             pass
@@ -630,7 +694,7 @@ class Tools(BaseDialog):
             event.ignore()  # Prevent immediate close
         else:
             try:
-                if getattr(init, '_refresh_third_party_tools_list', None) == self.refresh_third_party_list:
+                if getattr(init, '_refresh_third_party_tools_list', None) == self._refresh_third_party_after_change:
                     init._refresh_third_party_tools_list = None
             except Exception:
                 pass

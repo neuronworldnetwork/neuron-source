@@ -33,7 +33,7 @@ LOCAL_TOOL_ENTRIES = (
     {'key': 'demucs', 'blurb': 'Split songs into vocals and instrument stems', 'hue': 175, 'icon': 'Tools_Demucs.webp'},
     {'key': 'meshroom', 'blurb': 'Build 3D models from photo sets', 'hue': 190, 'icon': 'Tools_Meshroom.webp'},
     {'key': 'colmap', 'blurb': 'Structure-from-motion 3D reconstruction', 'hue': 210, 'icon': 'Tools_COLMAP.webp'},
-    {'key': 'gdal_translate', 'blurb': 'Convert maps and geospatial layers', 'hue': 130, 'icon': ''},
+    {'key': 'gdal_translate', 'blurb': 'Convert maps and geospatial layers', 'hue': 130, 'icon': 'Tools_GDAL.webp'},
     {'key': 'natron', 'blurb': 'Composite film shots with NatronRenderer', 'hue': 250, 'icon': 'Tools_Natron.webp'},
     {'key': 'opentoonz', 'blurb': 'Render 2D animation scenes', 'hue': 20, 'icon': 'Tools_Opentoonz.webp'},
     {'key': 'synfig', 'blurb': 'Render Synfig 2D animation projects', 'hue': 330, 'icon': 'Tools_Synfig.webp'},
@@ -167,10 +167,63 @@ def _entry_for_key(tool_key):
     return {}
 
 
-def local_tool_entries():
-    """Resolved catalog rows for the Tools panel (label, license, installed)."""
-    from Support.HiveToolPrep import tool_is_installed
+# Install-status cache so Tools reopen stays snappy (seconds).
+_INSTALL_STATUS_CACHE = {}
+_INSTALL_STATUS_TTL_SEC = 90.0
 
+
+def _now_sec():
+    import time
+    return time.time()
+
+
+def invalidate_install_status_cache(tool_key=None):
+    """Drop cached ready/not-ready flags (after install or force refresh)."""
+    if tool_key is None:
+        _INSTALL_STATUS_CACHE.clear()
+        return
+    _INSTALL_STATUS_CACHE.pop(str(tool_key or ''), None)
+
+
+def tool_install_status(tool_key, use_cache=True):
+    """True if any OR-group alias for this tool is installed on this PC."""
+    key = str(tool_key or '').strip()
+    if not key:
+        return False
+    if use_cache:
+        hit = _INSTALL_STATUS_CACHE.get(key)
+        if hit is not None:
+            installed, stamp = hit
+            if (_now_sec() - float(stamp or 0)) <= _INSTALL_STATUS_TTL_SEC:
+                return bool(installed)
+    from Support.HiveToolPrep import tool_is_installed
+    spec = _spec_for_key(key)
+    installed = False
+    for alias in _alias_keys_for_tool(key):
+        if tool_is_installed(alias, _spec_for_key(alias) or spec):
+            installed = True
+            break
+    _INSTALL_STATUS_CACHE[key] = (installed, _now_sec())
+    return installed
+
+
+def scan_install_statuses(tool_keys=None):
+    """
+    Blocking scan for ready/not-ready (call from a worker thread).
+    Returns {tool_key: bool}.
+    """
+    keys = list(tool_keys or [e['key'] for e in LOCAL_TOOL_ENTRIES])
+    out = {}
+    for key in keys:
+        out[key] = tool_install_status(key, use_cache=False)
+    return out
+
+
+def local_tool_entries(check_installed=True):
+    """
+    Catalog rows for the Tools panel.
+    check_installed=False skips PATH/disk probes (fast open); installed is None.
+    """
     rows = []
     for entry in LOCAL_TOOL_ENTRIES:
         key = entry['key']
@@ -178,11 +231,12 @@ def local_tool_entries():
         if not spec:
             continue
         label = str(spec.get('label') or key)
-        installed = False
-        for alias in _alias_keys_for_tool(key):
-            if tool_is_installed(alias, _spec_for_key(alias) or spec):
-                installed = True
-                break
+        if check_installed:
+            installed = tool_install_status(key, use_cache=True)
+        else:
+            # Prefer stale cache for instant dots; else unknown until async scan
+            hit = _INSTALL_STATUS_CACHE.get(key)
+            installed = bool(hit[0]) if hit is not None else None
         rows.append({
             'key': key,
             'label': label,
@@ -316,10 +370,27 @@ def make_tool_icon(label, hue=200, size=(120, 80), installed=None, icon_file='',
     return QIcon(pm)
 
 
-def populate_third_party_list(lst, kind_role, key_role, kind_value):
+def _status_tip(installed, license_name='', credits=''):
+    if installed is None:
+        status = 'Checking install status...'
+    elif installed:
+        status = 'Ready on this PC'
+    else:
+        status = 'Not downloaded yet'
+    tip_bits = [status]
+    if license_name:
+        tip_bits.append('License: %s' % license_name)
+    tooltip = '\n'.join(tip_bits)
+    if credits:
+        tooltip = tooltip + '\n\n' + credits
+    return tooltip
+
+
+def populate_third_party_list(lst, kind_role, key_role, kind_value, check_installed=True):
     """
     Fill a dedicated third-party QListWidget.
     Visible text is Label - blurb only; license/status live in tooltip + icon dot.
+    check_installed=False is for fast Tools open (no PATH probes).
     """
     if lst is None:
         return
@@ -329,24 +400,19 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value):
     except Exception:
         pass
     lst.clear()
-    for row in local_tool_entries():
+    for row in local_tool_entries(check_installed=check_installed):
         label = row.get('label') or row.get('key')
         blurb = row.get('blurb') or 'Open-source tool for local work'
         text = '%s - %s' % (label, blurb)
-        installed = bool(row.get('installed'))
-        license_name = row.get('license') or ''
-        status = 'Ready on this PC' if installed else 'Not downloaded yet'
-        tip_bits = [status]
-        if license_name:
-            tip_bits.append('License: %s' % license_name)
-        credits = (row.get('credits') or '').strip()
-        tooltip = '\n'.join(tip_bits)
-        if credits:
-            tooltip = tooltip + '\n\n' + credits
+        installed = row.get('installed')
         item = QListWidgetItem(text)
         item.setData(kind_role, kind_value)
         item.setData(key_role, row.get('key'))
-        item.setToolTip(tooltip)
+        item.setData(Qt.ItemDataRole.UserRole + 3, row.get('hue') or 200)
+        item.setData(Qt.ItemDataRole.UserRole + 4, row.get('icon') or '')
+        item.setData(Qt.ItemDataRole.UserRole + 5, row.get('license') or '')
+        item.setData(Qt.ItemDataRole.UserRole + 6, row.get('credits') or '')
+        item.setToolTip(_status_tip(installed, row.get('license') or '', row.get('credits') or ''))
         try:
             item.setIcon(make_tool_icon(
                 label,
@@ -360,9 +426,48 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value):
         lst.addItem(item)
 
 
-def refresh_third_party_list(lst, kind_role, key_role, kind_value):
+def apply_install_statuses_to_list(lst, status_map, key_role):
+    """Update ready/not-ready dots after a background scan (GUI thread)."""
+    if lst is None or not isinstance(status_map, dict):
+        return
+    for i in range(lst.count()):
+        item = lst.item(i)
+        if item is None:
+            continue
+        key = item.data(key_role)
+        if key not in status_map:
+            continue
+        installed = bool(status_map.get(key))
+        label = _title_from_item_text(item.text())
+        hue = item.data(Qt.ItemDataRole.UserRole + 3) or 200
+        icon_file = item.data(Qt.ItemDataRole.UserRole + 4) or ''
+        license_name = item.data(Qt.ItemDataRole.UserRole + 5) or ''
+        credits = item.data(Qt.ItemDataRole.UserRole + 6) or ''
+        item.setToolTip(_status_tip(installed, license_name, credits))
+        try:
+            item.setIcon(make_tool_icon(
+                label,
+                hue,
+                installed=installed,
+                icon_file=icon_file,
+                tool_key=key,
+            ))
+        except Exception:
+            pass
+
+
+def _title_from_item_text(text):
+    raw = (text or '').strip()
+    if ' - ' in raw:
+        return raw.split(' - ', 1)[0].strip()
+    return raw or '?'
+
+
+def refresh_third_party_list(lst, kind_role, key_role, kind_value, check_installed=True):
     """Rebuild third-party tiles so ready dots update after install."""
-    populate_third_party_list(lst, kind_role, key_role, kind_value)
+    populate_third_party_list(
+        lst, kind_role, key_role, kind_value, check_installed=check_installed,
+    )
 
 
 def _invitation_for_tool(tool_key):
@@ -875,6 +980,7 @@ class LocalToolWorkspaceDialog(QDialog):
             prep = ensure_local_tool_ready(self.tool_key, parent=self)
             if prep.get('ok'):
                 self.lbl_stage.setText('Tool ready on this PC')
+                invalidate_install_status_cache(self.tool_key)
                 _notify_tools_list_refresh()
             else:
                 self.lbl_stage.setText(prep.get('message') or 'Install declined or failed.')
