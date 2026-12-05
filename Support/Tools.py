@@ -1,6 +1,6 @@
 import os
 
-from PySide6.QtCore import Qt, QTimer, QObject, Signal, QThread
+from PySide6.QtCore import Qt, QTimer, QObject, Signal, QThread, QSize
 from PySide6.QtWidgets import (
     QWidget, QListView, QListWidget, QVBoxLayout,
     QLabel, QFrame, QSplitter, QSizePolicy,
@@ -394,8 +394,9 @@ class Tools(BaseDialog):
         self.lstThirdParty.setWrapping(True)
         self.lstThirdParty.setWordWrap(True)
         self.lstThirdParty.setSpacing(10)
-        self.lstThirdParty.setIconSize(self.lstTools.iconSize())
-        self.lstThirdParty.setGridSize(self.lstTools.gridSize())
+        # Larger tiles so status bar + orb stay readable on real Tools_*.webp logos
+        self.lstThirdParty.setIconSize(QSize(84, 64))
+        self.lstThirdParty.setGridSize(QSize(320, 96))
         self.lstThirdParty.setUniformItemSizes(False)
         try:
             self.lstThirdParty.setStyleSheet(self.lstTools.styleSheet())
@@ -412,7 +413,7 @@ class Tools(BaseDialog):
         third_pane = _make_tools_pane(
             'toolsPaneThirdParty',
             'THIRD PARTY TOOLS',
-            'Open-source apps for this PC  |  green ready  |  red needs download',
+            'Open-source apps for this PC  |  green bar/orb = ready  |  red = needs download',
             'toolsPaneAccentAlt',
             self.lstThirdParty,
         )

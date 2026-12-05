@@ -313,24 +313,50 @@ def credits_text_for_tool(tool_key):
     return '\n'.join(lines)
 
 
-def _paint_status_dot(painter, w, h, installed):
+def _status_colors(installed):
+    """Return (fill, rim) for ready / needs download / checking."""
     if installed is None:
-        return
-    dot_r = max(6, min(w, h) // 9)
-    cx = w - dot_r - 8
-    cy = h - dot_r - 8
-    ring = QColor(20, 24, 32, 220)
-    fill = QColor(46, 204, 113) if installed else QColor(231, 76, 60)
-    painter.setBrush(QBrush(ring))
+        return QColor(148, 163, 184), QColor(255, 255, 255, 210)  # slate = checking
+    if installed:
+        return QColor(34, 197, 94), QColor(255, 255, 255, 230)  # green ready
+    return QColor(239, 68, 68), QColor(255, 255, 255, 230)  # red needs download
+
+
+def _paint_status_badge(painter, w, h, installed):
+    """
+    Modern status cue that stays readable on real Tools_*.webp logos:
+    - full-width accent bar under the art
+    - large corner orb with light rim (not a tiny scaled-away dot)
+    """
+    fill, rim = _status_colors(installed)
+    bar_h = max(4, h // 10)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.drawEllipse(cx - dot_r - 2, cy - dot_r - 2, (dot_r + 2) * 2, (dot_r + 2) * 2)
+    painter.setBrush(QBrush(QColor(10, 14, 22, 160)))
+    painter.drawRoundedRect(2, h - bar_h - 2, w - 4, bar_h, 2, 2)
     painter.setBrush(QBrush(fill))
-    painter.drawEllipse(cx - dot_r, cy - dot_r, dot_r * 2, dot_r * 2)
+    painter.drawRoundedRect(2, h - bar_h - 2, w - 4, bar_h, 2, 2)
+
+    # Corner orb — size relative to icon so list scaling cannot erase it
+    orb = max(14, int(min(w, h) * 0.28))
+    margin = max(3, orb // 6)
+    cx = w - margin - orb // 2
+    cy = h - bar_h - margin - orb // 2
+    # Dark pad behind orb so it pops on bright logos
+    painter.setBrush(QBrush(QColor(15, 18, 28, 230)))
+    painter.drawEllipse(cx - orb // 2 - 2, cy - orb // 2 - 2, orb + 4, orb + 4)
+    painter.setBrush(QBrush(fill))
+    painter.drawEllipse(cx - orb // 2, cy - orb // 2, orb, orb)
+    from PySide6.QtGui import QPen
+    pen = QPen(rim)
+    pen.setWidth(max(2, orb // 8))
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(cx - orb // 2, cy - orb // 2, orb, orb)
 
 
-def make_tool_icon(label, hue=200, size=(120, 80), installed=None, icon_file='', tool_key=''):
-    """Load Tools_*.webp when present; else initials tile. Optional ready/not-ready dot."""
-    w, h = int(size[0]), int(size[1])
+def make_tool_icon(label, hue=200, size=(96, 72), installed=None, icon_file='', tool_key=''):
+    """Load Tools_*.webp when present; else initials tile. Status bar + orb overlay."""
+    w, h = max(48, int(size[0])), max(40, int(size[1]))
     entry = _entry_for_key(tool_key) if tool_key else {}
     file_name = icon_file or entry.get('icon') or ''
     path = _resolve_media_file(file_name) if file_name else ''
@@ -339,32 +365,36 @@ def make_tool_icon(label, hue=200, size=(120, 80), installed=None, icon_file='',
     painter = QPainter(pm)
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        # Reserve bottom strip for the status bar so logos are not clipped badly
+        bar_h = max(4, h // 10)
+        art_h = max(24, h - bar_h - 4)
         src = QPixmap(path) if path else QPixmap()
         if not src.isNull():
             scaled = src.scaled(
-                w, h,
+                w - 6, art_h,
                 Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation,
             )
             x = (w - scaled.width()) // 2
-            y = (h - scaled.height()) // 2
+            y = max(2, (art_h - scaled.height()) // 2 + 2)
             painter.drawPixmap(x, y, scaled)
         else:
-            grad = QLinearGradient(0, 0, w, h)
+            grad = QLinearGradient(0, 0, w, art_h)
             c1 = QColor.fromHsv(int(hue) % 360, 90, 70)
             c2 = QColor.fromHsv((int(hue) + 40) % 360, 110, 45)
             grad.setColorAt(0.0, c1)
             grad.setColorAt(1.0, c2)
             painter.setBrush(QBrush(grad))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(2, 2, w - 4, h - 4, 10, 10)
+            painter.drawRoundedRect(2, 2, w - 4, art_h - 2, 10, 10)
             words = [p for p in str(label or '?').replace('-', ' ').split() if p]
             initials = ''.join(p[0] for p in words[:2]).upper() or '?'
             painter.setPen(QColor(245, 245, 245))
-            font = QFont('Segoe UI', 18, QFont.Weight.Bold)
+            font = QFont('Segoe UI', max(11, h // 4), QFont.Weight.Bold)
             painter.setFont(font)
-            painter.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, initials)
-        _paint_status_dot(painter, w, h, installed)
+            painter.drawText(2, 2, w - 4, art_h - 2, Qt.AlignmentFlag.AlignCenter, initials)
+        # Always paint a cue (gray while checking; green/red after scan)
+        _paint_status_badge(painter, w, h, installed)
     finally:
         painter.end()
     return QIcon(pm)
@@ -386,10 +416,21 @@ def _status_tip(installed, license_name='', credits=''):
     return tooltip
 
 
+def _list_icon_pixel_size(lst):
+    """Render badges at list icon size (or a readable minimum)."""
+    try:
+        isz = lst.iconSize()
+        w = max(72, int(isz.width() or 0))
+        h = max(56, int(isz.height() or 0))
+        return (w, h)
+    except Exception:
+        return (72, 56)
+
+
 def populate_third_party_list(lst, kind_role, key_role, kind_value, check_installed=True):
     """
     Fill a dedicated third-party QListWidget.
-    Visible text is Label - blurb only; license/status live in tooltip + icon dot.
+    Visible text is Label - blurb only; license/status live in tooltip + icon badge.
     check_installed=False is for fast Tools open (no PATH probes).
     """
     if lst is None:
@@ -399,6 +440,7 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value, check_instal
         lst.setUniformItemSizes(False)
     except Exception:
         pass
+    icon_size = _list_icon_pixel_size(lst)
     lst.clear()
     for row in local_tool_entries(check_installed=check_installed):
         label = row.get('label') or row.get('key')
@@ -417,6 +459,7 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value, check_instal
             item.setIcon(make_tool_icon(
                 label,
                 row.get('hue') or 200,
+                size=icon_size,
                 installed=installed,
                 icon_file=row.get('icon') or '',
                 tool_key=row.get('key') or '',
@@ -427,9 +470,10 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value, check_instal
 
 
 def apply_install_statuses_to_list(lst, status_map, key_role):
-    """Update ready/not-ready dots after a background scan (GUI thread)."""
+    """Update ready/not-ready badges after a background scan (GUI thread)."""
     if lst is None or not isinstance(status_map, dict):
         return
+    icon_size = _list_icon_pixel_size(lst)
     for i in range(lst.count()):
         item = lst.item(i)
         if item is None:
@@ -448,6 +492,7 @@ def apply_install_statuses_to_list(lst, status_map, key_role):
             item.setIcon(make_tool_icon(
                 label,
                 hue,
+                size=icon_size,
                 installed=installed,
                 icon_file=icon_file,
                 tool_key=key,
