@@ -17,54 +17,31 @@ from PySide6.QtWidgets import (
 
 import Support.Header as init
 
-# Curated first wave: consumer-useful tools with clear Hive catalog jobs.
-# key = primary TOOL_SPECS name used for install/detect.
+# Curated local catalog: Hive TOOL_SPECS keys with allowed licenses + catalog jobs.
+# icon = Tools_*.webp under User/Media/Images/Support (optional).
 LOCAL_TOOL_ENTRIES = (
-    {
-        'key': 'ffmpeg',
-        'blurb': 'Convert, compress, and extract audio from video',
-        'hue': 200,
-    },
-    {
-        'key': 'blender',
-        'blurb': 'Render 3D scenes and stills in the background',
-        'hue': 28,
-    },
-    {
-        'key': 'whisper-cli',
-        'blurb': 'Transcribe speech into text or subtitles',
-        'hue': 265,
-    },
-    {
-        'key': 'piper',
-        'blurb': 'Turn written words into spoken voiceovers',
-        'hue': 145,
-    },
-    {
-        'key': 'tesseract',
-        'blurb': 'Make scanned pages searchable with OCR',
-        'hue': 340,
-    },
-    {
-        'key': 'soffice',
-        'blurb': 'Convert documents and ebooks headlessly',
-        'hue': 18,
-    },
-    {
-        'key': 'realesrgan-ncnn-vulkan',
-        'blurb': 'Enlarge and restore photos',
-        'hue': 310,
-    },
-    {
-        'key': 'darktable-cli',
-        'blurb': 'Develop camera RAW photos in batch',
-        'hue': 55,
-    },
-    {
-        'key': 'demucs',
-        'blurb': 'Split songs into vocals and instrument stems',
-        'hue': 175,
-    },
+    {'key': 'ffmpeg', 'blurb': 'Convert, compress, and extract audio from video', 'hue': 200, 'icon': 'Tools_Ffmpeg.webp'},
+    {'key': 'blender', 'blurb': 'Render 3D scenes and stills in the background', 'hue': 28, 'icon': 'Tools_Blender.webp'},
+    {'key': 'whisper-cli', 'blurb': 'Transcribe speech into text or subtitles', 'hue': 265, 'icon': 'Tools_Whisper.webp'},
+    {'key': 'piper', 'blurb': 'Turn written words into spoken voiceovers', 'hue': 145, 'icon': 'Tools_Piper.webp'},
+    {'key': 'tesseract', 'blurb': 'Make scanned pages searchable with OCR', 'hue': 340, 'icon': 'Tools_Tesseract.webp'},
+    {'key': 'soffice', 'blurb': 'Convert documents and ebooks headlessly', 'hue': 18, 'icon': 'Tools_LibreOffice.webp'},
+    {'key': 'realesrgan-ncnn-vulkan', 'blurb': 'Enlarge and restore photos', 'hue': 310, 'icon': 'Tools_ESRGAN.webp'},
+    {'key': 'waifu2x-ncnn-vulkan', 'blurb': 'Upscale anime-style and soft art images', 'hue': 300, 'icon': ''},
+    {'key': 'darktable-cli', 'blurb': 'Develop camera RAW photos in batch', 'hue': 55, 'icon': 'Tools_Darktable.webp'},
+    {'key': 'rawtherapee-cli', 'blurb': 'Develop RAW photos with RawTherapee CLI', 'hue': 40, 'icon': ''},
+    {'key': 'demucs', 'blurb': 'Split songs into vocals and instrument stems', 'hue': 175, 'icon': 'Tools_Demucs.webp'},
+    {'key': 'meshroom', 'blurb': 'Build 3D models from photo sets', 'hue': 190, 'icon': ''},
+    {'key': 'colmap', 'blurb': 'Structure-from-motion 3D reconstruction', 'hue': 210, 'icon': ''},
+    {'key': 'gdal_translate', 'blurb': 'Convert maps and geospatial layers', 'hue': 130, 'icon': ''},
+    {'key': 'natron', 'blurb': 'Composite film shots with NatronRenderer', 'hue': 250, 'icon': ''},
+    {'key': 'opentoonz', 'blurb': 'Render 2D animation scenes', 'hue': 20, 'icon': ''},
+    {'key': 'synfig', 'blurb': 'Render Synfig 2D animation projects', 'hue': 330, 'icon': ''},
+    {'key': 'krita', 'blurb': 'Batch-export Krita illustrations', 'hue': 280, 'icon': ''},
+    {'key': 'freecad', 'blurb': 'Bake technical and product stills', 'hue': 160, 'icon': ''},
+    {'key': 'godot', 'blurb': 'Bake Godot game scenes headlessly', 'hue': 220, 'icon': ''},
+    {'key': 'blastn', 'blurb': 'Search DNA and protein sequences', 'hue': 100, 'icon': ''},
+    {'key': 'vina', 'blurb': 'Test how molecules fit (docking)', 'hue': 80, 'icon': ''},
 )
 
 _CREDIT_DIR_BY_LABEL = {
@@ -75,9 +52,23 @@ _CREDIT_DIR_BY_LABEL = {
     'Meshroom': 'meshroom',
     'COLMAP': 'colmap',
     'OpenDroneMap': 'opendronemap',
+    'NATRON': 'natron',
     'Natron': 'natron',
+    'Synfig': 'synfig',
     'synfig': 'synfig',
     'Krita': 'krita',
+}
+
+_BTN_ICON_FILES = {
+    'add': ('Attach.webp', 'Open.png', 'Import.png'),
+    'clear': ('Clear.png', 'Empty.png'),
+    'run': ('Start.webp', 'Play.webp', 'Play.png'),
+    'close': ('close.png', 'Cancel.png'),
+    'save': ('Save.png', 'Save1.png'),
+    'neuronize': ('Neuronize.png', 'Neuron.webp'),
+    'done': ('Accept.webp', 'Ok.png'),
+    'install': ('Start.webp', 'Import.png'),
+    'decline': ('Cancel.png', 'close.png'),
 }
 
 
@@ -126,6 +117,55 @@ def _alias_keys_for_tool(tool_key):
     return out
 
 
+def _support_images_dirs():
+    roots = []
+    try:
+        main = getattr(init, 'MAIN_PATH', '') or ''
+        if main:
+            roots.append(os.path.join(main, 'User', 'Media', 'Images', 'Support'))
+            roots.append(os.path.join(main, 'User', 'Media', 'Images', 'support'))
+    except Exception:
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    roots.append(os.path.normpath(os.path.join(here, '..', 'User', 'Media', 'Images', 'Support')))
+    out = []
+    seen = set()
+    for root in roots:
+        key = os.path.normcase(os.path.abspath(root))
+        if key in seen:
+            continue
+        seen.add(key)
+        if os.path.isdir(root):
+            out.append(root)
+    return out
+
+
+def _resolve_media_file(*names):
+    for root in _support_images_dirs():
+        for name in names:
+            if not name:
+                continue
+            path = os.path.join(root, name)
+            if os.path.isfile(path):
+                return path
+    return ''
+
+
+def _button_icon(kind):
+    names = _BTN_ICON_FILES.get(str(kind or ''), ())
+    path = _resolve_media_file(*names)
+    if not path:
+        return QIcon()
+    return QIcon(path)
+
+
+def _entry_for_key(tool_key):
+    for entry in LOCAL_TOOL_ENTRIES:
+        if entry.get('key') == tool_key:
+            return entry
+    return {}
+
+
 def local_tool_entries():
     """Resolved catalog rows for the Tools panel (label, license, installed)."""
     from Support.HiveToolPrep import tool_is_installed
@@ -148,8 +188,10 @@ def local_tool_entries():
             'blurb': entry.get('blurb') or '',
             'license': str(spec.get('license') or ''),
             'hue': int(entry.get('hue') or 200),
+            'icon': entry.get('icon') or '',
             'installed': installed,
-            'credits': credits_text_for_tool(key),
+            # Short tip only — full PACKAGE_INFO is loaded in the workspace dialog
+            'credits': short_credits_for_tool(key),
         })
     return rows
 
@@ -172,23 +214,29 @@ def _licenses_root():
         return ''
 
 
-def credits_text_for_tool(tool_key):
+def short_credits_for_tool(tool_key):
+    """Fast tip text (no PACKAGE_INFO disk reads)."""
     spec = _spec_for_key(tool_key)
     label = str(spec.get('label') or tool_key)
     license_name = str(spec.get('license') or '')
-    github = str(spec.get('github') or '')
     lines = [
         '%s is a third-party open-source project.' % label,
         'Neuron does not ship or sell this tool.',
     ]
     if license_name:
         lines.append('License: %s' % license_name)
-    if github:
-        lines.append('Source: github.com/%s' % github)
+    if spec.get('github'):
+        lines.append('Source: github.com/%s' % spec.get('github'))
     elif spec.get('winget_id'):
         lines.append('Install channel: winget (%s)' % spec.get('winget_id'))
     elif spec.get('bundled'):
         lines.append('Already included with Neuron for Hive and local work.')
+    return '\n'.join(lines)
+
+
+def credits_text_for_tool(tool_key):
+    lines = [short_credits_for_tool(tool_key)]
+    label = _label_for_key(tool_key)
     credit_dir = _CREDIT_DIR_BY_LABEL.get(label)
     root = _licenses_root()
     if credit_dir and root:
@@ -201,49 +249,67 @@ def credits_text_for_tool(tool_key):
                         body = fh.read().strip()
                     if body:
                         lines.append('')
-                        lines.append(body[:1200])
+                        lines.append(body[:900])
                     break
                 except Exception:
                     pass
     lines.append('')
-    lines.append('Attribution folder: System/THIRD_PARTY_LICENSES/_HIVE_PEER_TOOLS/')
+    lines.append('Attribution: System/THIRD_PARTY_LICENSES/_HIVE_PEER_TOOLS/')
     return '\n'.join(lines)
 
 
-def make_tool_icon(label, hue=200, size=(120, 80), installed=None):
-    """Neuron-made placeholder icon (initials on a tinted tile + ready/not-ready dot)."""
+def _paint_status_dot(painter, w, h, installed):
+    if installed is None:
+        return
+    dot_r = max(6, min(w, h) // 9)
+    cx = w - dot_r - 8
+    cy = h - dot_r - 8
+    ring = QColor(20, 24, 32, 220)
+    fill = QColor(46, 204, 113) if installed else QColor(231, 76, 60)
+    painter.setBrush(QBrush(ring))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawEllipse(cx - dot_r - 2, cy - dot_r - 2, (dot_r + 2) * 2, (dot_r + 2) * 2)
+    painter.setBrush(QBrush(fill))
+    painter.drawEllipse(cx - dot_r, cy - dot_r, dot_r * 2, dot_r * 2)
+
+
+def make_tool_icon(label, hue=200, size=(120, 80), installed=None, icon_file='', tool_key=''):
+    """Load Tools_*.webp when present; else initials tile. Optional ready/not-ready dot."""
     w, h = int(size[0]), int(size[1])
+    entry = _entry_for_key(tool_key) if tool_key else {}
+    file_name = icon_file or entry.get('icon') or ''
+    path = _resolve_media_file(file_name) if file_name else ''
     pm = QPixmap(w, h)
     pm.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pm)
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        grad = QLinearGradient(0, 0, w, h)
-        c1 = QColor.fromHsv(int(hue) % 360, 90, 70)
-        c2 = QColor.fromHsv((int(hue) + 40) % 360, 110, 45)
-        grad.setColorAt(0.0, c1)
-        grad.setColorAt(1.0, c2)
-        painter.setBrush(QBrush(grad))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawRoundedRect(2, 2, w - 4, h - 4, 10, 10)
-        words = [p for p in str(label or '?').replace('-', ' ').split() if p]
-        initials = ''.join(p[0] for p in words[:2]).upper() or '?'
-        painter.setPen(QColor(245, 245, 245))
-        font = QFont('Segoe UI', 18, QFont.Weight.Bold)
-        painter.setFont(font)
-        painter.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, initials)
-        if installed is not None:
-            # Corner status badge: green = ready, red = needs download
-            dot_r = max(6, min(w, h) // 9)
-            cx = w - dot_r - 8
-            cy = h - dot_r - 8
-            ring = QColor(20, 24, 32, 220)
-            fill = QColor(46, 204, 113) if installed else QColor(231, 76, 60)
-            painter.setBrush(QBrush(ring))
+        src = QPixmap(path) if path else QPixmap()
+        if not src.isNull():
+            scaled = src.scaled(
+                w, h,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            x = (w - scaled.width()) // 2
+            y = (h - scaled.height()) // 2
+            painter.drawPixmap(x, y, scaled)
+        else:
+            grad = QLinearGradient(0, 0, w, h)
+            c1 = QColor.fromHsv(int(hue) % 360, 90, 70)
+            c2 = QColor.fromHsv((int(hue) + 40) % 360, 110, 45)
+            grad.setColorAt(0.0, c1)
+            grad.setColorAt(1.0, c2)
+            painter.setBrush(QBrush(grad))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawEllipse(cx - dot_r - 2, cy - dot_r - 2, (dot_r + 2) * 2, (dot_r + 2) * 2)
-            painter.setBrush(QBrush(fill))
-            painter.drawEllipse(cx - dot_r, cy - dot_r, dot_r * 2, dot_r * 2)
+            painter.drawRoundedRect(2, 2, w - 4, h - 4, 10, 10)
+            words = [p for p in str(label or '?').replace('-', ' ').split() if p]
+            initials = ''.join(p[0] for p in words[:2]).upper() or '?'
+            painter.setPen(QColor(245, 245, 245))
+            font = QFont('Segoe UI', 18, QFont.Weight.Bold)
+            painter.setFont(font)
+            painter.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, initials)
+        _paint_status_dot(painter, w, h, installed)
     finally:
         painter.end()
     return QIcon(pm)
@@ -281,7 +347,13 @@ def populate_third_party_list(lst, kind_role, key_role, kind_value):
         item.setData(key_role, row.get('key'))
         item.setToolTip(tooltip)
         try:
-            item.setIcon(make_tool_icon(label, row.get('hue') or 200, installed=installed))
+            item.setIcon(make_tool_icon(
+                label,
+                row.get('hue') or 200,
+                installed=installed,
+                icon_file=row.get('icon') or '',
+                tool_key=row.get('key') or '',
+            ))
         except Exception:
             pass
         lst.addItem(item)
@@ -357,7 +429,9 @@ def show_local_install_prompt(tool_labels, warning='', parent=None):
 
     row = QHBoxLayout()
     install_button = QPushButton('Download and install')
+    install_button.setIcon(_button_icon('install'))
     decline_button = QPushButton('Not now')
+    decline_button.setIcon(_button_icon('decline'))
     row.addWidget(install_button)
     row.addWidget(decline_button)
     layout.addLayout(row)
@@ -571,8 +645,11 @@ def show_output_disposition(paths, parent=None):
 
     row = QHBoxLayout()
     btn_save = QPushButton('Save to disk')
+    btn_save.setIcon(_button_icon('save'))
     btn_neuronize = QPushButton('Neuronize')
+    btn_neuronize.setIcon(_button_icon('neuronize'))
     btn_done = QPushButton('Done')
+    btn_done.setIcon(_button_icon('done'))
     btn_save.setEnabled(bool(files))
     btn_neuronize.setEnabled(bool(files))
     row.addWidget(btn_save)
@@ -595,14 +672,24 @@ class LocalToolWorkspaceDialog(QDialog):
         super().__init__(parent)
         self.tool_key = str(tool_key or '').strip()
         self.label = _label_for_key(self.tool_key)
-        self._jobs = jobs_for_tool(self.tool_key)
+        self._jobs = []
         self._pending_files = []
         self._selected_job = None
         self._busy = False
+        self._install_checked = False
 
         self.setWindowTitle('%s - local tool' % self.label)
-        self.setMinimumSize(920, 640)
+        self.setMinimumSize(960, 680)
+        self.resize(1100, 760)
         self.setModal(False)
+        # Maximizable / resizable so list boxes can grow
+        self.setWindowFlags(
+            Qt.WindowType.Window
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinMaxButtonsHint
+            | Qt.WindowType.WindowCloseButtonHint
+        )
         try:
             from Support.GlobalStyle import get_main_dialog_style
             self.setStyleSheet(get_main_dialog_style())
@@ -611,47 +698,38 @@ class LocalToolWorkspaceDialog(QDialog):
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 14, 16, 14)
-        root.setSpacing(10)
+        root.setSpacing(8)
 
         header = QHBoxLayout()
-        icon_lbl = QLabel()
-        icon_lbl.setPixmap(make_tool_icon(self.label, self._hue_for_key()).pixmap(QSize(72, 48)))
-        header.addWidget(icon_lbl)
+        self._icon_lbl = QLabel()
+        self._icon_lbl.setFixedSize(72, 48)
+        header.addWidget(self._icon_lbl)
         head_text = QVBoxLayout()
         title = QLabel(self.label)
         title.setFont(QFont('Segoe UI', 16, QFont.Weight.Bold))
         head_text.addWidget(title)
-        blurb = ''
-        for row in LOCAL_TOOL_ENTRIES:
-            if row['key'] == self.tool_key:
-                blurb = row.get('blurb') or ''
-                break
+        blurb = (_entry_for_key(self.tool_key) or {}).get('blurb') or ''
         sub = QLabel(blurb or 'Run Hive capabilities for this tool on your own machine.')
         sub.setWordWrap(True)
         head_text.addWidget(sub)
         header.addLayout(head_text, 1)
         root.addLayout(header)
 
-        credits = QLabel(credits_text_for_tool(self.tool_key))
-        credits.setWordWrap(True)
-        credits.setStyleSheet(
-            'background: rgba(0,0,0,40); padding: 8px; border-radius: 6px; color: #c5c9d3;'
+        # Compact scrollable credits — keep list boxes tall
+        self.txt_credits = QTextEdit()
+        self.txt_credits.setReadOnly(True)
+        self.txt_credits.setMaximumHeight(88)
+        self.txt_credits.setPlaceholderText('Loading credits...')
+        self.txt_credits.setStyleSheet(
+            'QTextEdit { background: rgba(0,0,0,40); border-radius: 6px; color: #c5c9d3; padding: 4px; }'
         )
-        root.addWidget(credits)
+        root.addWidget(self.txt_credits)
 
         body = QHBoxLayout()
         left = QVBoxLayout()
         left.addWidget(QLabel('What you can do'))
         self.lst_jobs = QListWidget()
         self.lst_jobs.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        for job in self._jobs:
-            item = QListWidgetItem(str(job.get('title') or job.get('id') or ''))
-            item.setData(Qt.ItemDataRole.UserRole, job)
-            self.lst_jobs.addItem(item)
-        if not self._jobs:
-            empty = QListWidgetItem('(No catalog jobs wired to this tool yet)')
-            empty.setFlags(Qt.ItemFlag.NoItemFlags)
-            self.lst_jobs.addItem(empty)
         self.lst_jobs.currentItemChanged.connect(self._on_job_selected)
         left.addWidget(self.lst_jobs, 1)
         body.addLayout(left, 1)
@@ -672,12 +750,14 @@ class LocalToolWorkspaceDialog(QDialog):
         file_row = QHBoxLayout()
         self.lbl_files = QLabel('No files selected')
         file_row.addWidget(self.lbl_files, 1)
-        btn_add = QPushButton('Add files...')
-        btn_add.clicked.connect(self._add_files)
-        btn_clear = QPushButton('Clear')
-        btn_clear.clicked.connect(self._clear_files)
-        file_row.addWidget(btn_add)
-        file_row.addWidget(btn_clear)
+        self.btn_add = QPushButton('Add files...')
+        self.btn_add.setIcon(_button_icon('add'))
+        self.btn_add.clicked.connect(self._add_files)
+        self.btn_clear = QPushButton('Clear')
+        self.btn_clear.setIcon(_button_icon('clear'))
+        self.btn_clear.clicked.connect(self._clear_files)
+        file_row.addWidget(self.btn_add)
+        file_row.addWidget(self.btn_clear)
         right.addLayout(file_row)
 
         right.addWidget(QLabel('Instruction'))
@@ -692,7 +772,7 @@ class LocalToolWorkspaceDialog(QDialog):
         fmt_row.addWidget(self.cmb_format, 1)
         right.addLayout(fmt_row)
 
-        self.lbl_stage = QLabel('')
+        self.lbl_stage = QLabel('Opening...')
         self.lbl_stage.setStyleSheet('color: #9aa3b5;')
         right.addWidget(self.lbl_stage)
         self.bar = QProgressBar()
@@ -703,25 +783,104 @@ class LocalToolWorkspaceDialog(QDialog):
 
         run_row = QHBoxLayout()
         self.btn_run = QPushButton('Run on this PC')
+        self.btn_run.setIcon(_button_icon('run'))
         self.btn_run.clicked.connect(self._run_selected)
-        btn_close = QPushButton('Close')
-        btn_close.clicked.connect(self.reject)
+        self.btn_close = QPushButton('Close')
+        self.btn_close.setIcon(_button_icon('close'))
+        self.btn_close.clicked.connect(self.reject)
         run_row.addWidget(self.btn_run)
-        run_row.addWidget(btn_close)
+        run_row.addWidget(self.btn_close)
         right.addLayout(run_row)
 
         body.addLayout(right, 2)
         root.addLayout(body, 1)
 
         self.job_finished.connect(self._on_job_finished)
-        if self.lst_jobs.count() and self._jobs:
-            self.lst_jobs.setCurrentRow(0)
+        # Defer heavy catalog / credits / install probe so the shell paints first
+        QTimer.singleShot(0, self._populate_deferred)
 
     def _hue_for_key(self):
-        for row in LOCAL_TOOL_ENTRIES:
-            if row['key'] == self.tool_key:
-                return int(row.get('hue') or 200)
-        return 200
+        return int((_entry_for_key(self.tool_key) or {}).get('hue') or 200)
+
+    def _populate_deferred(self):
+        """Fill jobs/credits after the window is visible (keeps UI responsive)."""
+        try:
+            entry = _entry_for_key(self.tool_key) or {}
+            icon = make_tool_icon(
+                self.label,
+                self._hue_for_key(),
+                size=(72, 48),
+                installed=None,
+                icon_file=entry.get('icon') or '',
+                tool_key=self.tool_key,
+            )
+            self._icon_lbl.setPixmap(icon.pixmap(QSize(72, 48)))
+        except Exception:
+            pass
+        try:
+            self.txt_credits.setPlainText(credits_text_for_tool(self.tool_key))
+        except Exception:
+            self.txt_credits.setPlainText(short_credits_for_tool(self.tool_key))
+
+        self._jobs = jobs_for_tool(self.tool_key)
+        self.lst_jobs.clear()
+        for job in self._jobs:
+            item = QListWidgetItem(str(job.get('title') or job.get('id') or ''))
+            item.setData(Qt.ItemDataRole.UserRole, job)
+            self.lst_jobs.addItem(item)
+        if not self._jobs:
+            empty = QListWidgetItem('(No catalog jobs wired to this tool yet)')
+            empty.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.lst_jobs.addItem(empty)
+        else:
+            self.lst_jobs.setCurrentRow(0)
+        self.lbl_stage.setText('')
+        QTimer.singleShot(50, self.check_and_offer_install)
+
+    def check_and_offer_install(self):
+        """After the window is up, prompt install if this PC still needs the app."""
+        if self._install_checked:
+            return
+        self._install_checked = True
+
+        class _ReadyWorker(QObject):
+            finished = Signal(bool)
+
+            def __init__(self, key):
+                super().__init__()
+                self.key = key
+
+            def run(self):
+                try:
+                    self.finished.emit(bool(tool_is_ready(self.key)))
+                except Exception:
+                    self.finished.emit(True)
+
+        thread = QThread(self)
+        worker = _ReadyWorker(self.tool_key)
+        worker.moveToThread(thread)
+        self._ready_thread = thread
+        self._ready_worker = worker
+        thread.started.connect(worker.run)
+
+        def _done(ready):
+            try:
+                thread.quit()
+            except Exception:
+                pass
+            if ready:
+                return
+            self.lbl_stage.setText('This tool is not installed yet...')
+            prep = ensure_local_tool_ready(self.tool_key, parent=self)
+            if prep.get('ok'):
+                self.lbl_stage.setText('Tool ready on this PC')
+                _notify_tools_list_refresh()
+            else:
+                self.lbl_stage.setText(prep.get('message') or 'Install declined or failed.')
+
+        worker.finished.connect(_done)
+        thread.finished.connect(thread.deleteLater)
+        thread.start()
 
     def _on_job_selected(self, current, _previous):
         job = current.data(Qt.ItemDataRole.UserRole) if current else None
@@ -805,7 +964,7 @@ class LocalToolWorkspaceDialog(QDialog):
 
         from Support import ConductorPower as cpower
 
-        self.lbl_stage.setText('Checking required apps…')
+        self.lbl_stage.setText('Checking required apps...')
         prep = cpower.ensure_job_tools_ready(jid, parent=self)
         if not prep.get('ok'):
             QMessageBox.warning(
@@ -820,7 +979,7 @@ class LocalToolWorkspaceDialog(QDialog):
         self.btn_run.setEnabled(False)
         self.bar.show()
         self.bar.setValue(0)
-        self.lbl_stage.setText('Working on this machine…')
+        self.lbl_stage.setText('Working on this machine...')
         files = list(self._pending_files)
         instr = instruction
 
@@ -868,51 +1027,44 @@ class LocalToolWorkspaceDialog(QDialog):
 def _notify_tools_list_refresh():
     cb = getattr(init, '_refresh_third_party_tools_list', None)
     if callable(cb):
-        try:
-            cb()
-        except Exception:
-            pass
+        # Defer so we never block the click that opened a tool
+        QTimer.singleShot(0, cb)
 
 
 def launch_local_tool(tool_key, parent=None):
-    """Entry point from Tools.py double-click."""
+    """
+    Entry point from Tools.py double-click.
+    Qt windows must be created on the GUI thread — we return immediately and
+    open the workspace on the next event-loop tick so Tools does not freeze.
+    """
     key = str(tool_key or '').strip()
     if not key:
         return
-    if not tool_is_ready(key):
-        prep = ensure_local_tool_ready(key, parent=parent)
-        if not prep.get('ok'):
-            QMessageBox.information(
-                parent,
-                _label_for_key(key),
-                prep.get('message') or 'Install was declined or failed.',
-            )
-            return
-        _notify_tools_list_refresh()
-    else:
-        # Keep dots honest if something was installed outside this session
-        _notify_tools_list_refresh()
-    dlg = LocalToolWorkspaceDialog(key, parent=parent)
-    try:
-        from Support.Misc import focus_for_user_open
-        focus_for_user_open(dlg)
-    except Exception:
-        pass
-    dlg.show()
-    dlg.raise_()
-    dlg.activateWindow()
-    # Keep a reference so GC does not close a non-modal dialog early.
-    bucket = getattr(init, '_local_tp_tool_dialogs', None)
-    if bucket is None:
-        bucket = []
-        init._local_tp_tool_dialogs = bucket
-    bucket.append(dlg)
 
-    def _cleanup():
+    def _open():
+        dlg = LocalToolWorkspaceDialog(key, parent=parent)
         try:
-            if dlg in bucket:
-                bucket.remove(dlg)
+            from Support.Misc import focus_for_user_open
+            focus_for_user_open(dlg)
         except Exception:
             pass
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        bucket = getattr(init, '_local_tp_tool_dialogs', None)
+        if bucket is None:
+            bucket = []
+            init._local_tp_tool_dialogs = bucket
+        bucket.append(dlg)
 
-    dlg.finished.connect(lambda *_: _cleanup())
+        def _cleanup():
+            try:
+                if dlg in bucket:
+                    bucket.remove(dlg)
+            except Exception:
+                pass
+
+        dlg.finished.connect(lambda *_: _cleanup())
+
+    # Yield to the event loop so the Tools click handler finishes first
+    QTimer.singleShot(0, _open)
