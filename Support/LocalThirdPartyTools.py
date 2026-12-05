@@ -63,16 +63,16 @@ _CREDIT_DIR_BY_LABEL = {
 }
 
 _BTN_ICON_FILES = {
-    'add': ('Attach.webp', 'Open.png', 'Import.png'),
-    'clear': ('Clear.png', 'Empty.png'),
-    # Run / Close in the local-tool workspace (user-requested assets)
-    'run': ('Play.png', 'Play.webp', 'Start.webp'),
-    'close': ('RemovePeer.png', 'close.png', 'Cancel.png'),
+    'add': ('Tools_Attach_files.webp', 'Attach.webp', 'Open.png'),
+    'clear': ('Tools_Clear_attachments.webp', 'Clear.png', 'Empty.png'),
+    'credits': ('Tools_Credits.webp', 'Accept.webp'),
+    'run': ('Tools_Execute.webp', 'Play.png', 'Play.webp', 'Start.webp'),
+    'close': ('Tools_Exit.webp', 'RemovePeer.png', 'close.png', 'Cancel.png'),
     'save': ('Save.png', 'Save1.png'),
     'neuronize': ('Neuronize.png', 'Neuron.webp'),
     'done': ('Accept.webp', 'Ok.png'),
-    'install': ('Start.webp', 'Import.png'),
-    'decline': ('Cancel.png', 'close.png'),
+    'install': ('Tools_Execute.webp', 'Start.webp', 'Import.png'),
+    'decline': ('Tools_Exit.webp', 'Cancel.png', 'close.png'),
 }
 
 
@@ -1110,7 +1110,7 @@ class LocalToolWorkspaceDialog(QDialog):
         chip_row.addStretch(1)
         self.btn_credits = QPushButton('Credits')
         self.btn_credits.setCheckable(True)
-        self.btn_credits.setIcon(_button_icon('done'))
+        self.btn_credits.setIcon(_button_icon('credits'))
         self.btn_credits.toggled.connect(self._toggle_credits)
         chip_row.addWidget(self.btn_credits)
         hero_text.addLayout(chip_row)
