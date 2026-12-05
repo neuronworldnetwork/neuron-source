@@ -215,6 +215,24 @@ def _make_tools_pane(object_name, title, subtitle, accent_object_name, list_widg
     return frame
 
 
+def _find_layout_containing_widget(root_layout, widget):
+    """Return (layout, index) for the layout item that owns widget (nested OK)."""
+    if root_layout is None or widget is None:
+        return None, -1
+    for i in range(root_layout.count()):
+        item = root_layout.itemAt(i)
+        if item is None:
+            continue
+        if item.widget() is widget:
+            return root_layout, i
+        child = item.layout()
+        if child is not None:
+            found_lay, found_i = _find_layout_containing_widget(child, widget)
+            if found_lay is not None:
+                return found_lay, found_i
+    return None, -1
+
+
 def _focus_launched_tool(idx):
     """Bring the tool window the user just opened to the foreground."""
     from Support.Misc import focus_for_user_open, allow_browser_foreground
@@ -353,22 +371,18 @@ class Tools(BaseDialog):
         """Wrap lstTools + new lstThirdParty in two modern side-by-side panes."""
         if self._dual_pane_built or not self.lstTools:
             return
-        parent = self.lstTools.parentWidget()
-        parent_lay = parent.layout() if parent else None
-        if parent_lay is None:
-            return
 
-        insert_at = -1
-        for i in range(parent_lay.count()):
-            item = parent_lay.itemAt(i)
-            if item is not None and item.widget() is self.lstTools:
-                insert_at = i
-                break
-        if insert_at < 0:
+        # Tools.ui nests lstTools inside Form -> gridLayout -> horizontalLayout.
+        # parent.layout() is the grid, so we must search nested layouts.
+        host_widget = self.lstTools.parentWidget()
+        root_lay = host_widget.layout() if host_widget else None
+        row_lay, insert_at = _find_layout_containing_widget(root_lay, self.lstTools)
+        if row_lay is None or insert_at < 0:
+            print('Tools dual-pane: could not locate lstTools in layout tree')
             return
 
         # Remove lstTools from the row; keep the Icons/Details column intact
-        parent_lay.takeAt(insert_at)
+        row_lay.takeAt(insert_at)
         self.lstTools.setParent(None)
 
         self.lstThirdParty = QListWidget()
@@ -413,13 +427,18 @@ class Tools(BaseDialog):
         splitter.setSizes([560, 420])
         self._tools_splitter = splitter
 
-        parent_lay.insertWidget(insert_at, splitter, 1)
+        row_lay.insertWidget(insert_at, splitter, 1)
 
-        host = self.tab or self.content_area
-        if host is not None:
-            host.setStyleSheet((host.styleSheet() or '') + '\n' + _PANE_QSS)
+        # Apply pane chrome on the frames themselves (child widgets often carry
+        # an inline GlobalStyle sheet that would ignore ancestor QSS).
+        for frame in (neuron_pane, third_pane):
+            try:
+                frame.setStyleSheet(_PANE_QSS)
+            except Exception:
+                pass
 
         self._dual_pane_built = True
+        print('Tools dual-pane layout ready')
 
     def refresh_third_party_list(self):
         """Rebuild third-party tiles (ready dots) after install."""
