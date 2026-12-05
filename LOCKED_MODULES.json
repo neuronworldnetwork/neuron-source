@@ -1,0 +1,821 @@
+{
+  "version": 1,
+  "updated": "2026-11-29b",
+  "policy": {
+    "default_status": "LOCKED",
+    "unlock_requires": "Explicit user instruction in the current chat to unlock a path or area for that task only.",
+    "after_change": "Re-lock the path when the unlock task is done. Do not leave unlocked unless the user says so.",
+    "scope_note": "Many entries are only partially tested. LOCKED means: preserve currently working behavior; do not edit unless unlocked. 2026-11-27 folder-cleanup task: user unlocked path/log/packaging edits across locked modules for 1.0 layout only."
+  },
+  "areas": {
+    "tools": {
+      "note": "Temporarily unlocked 2026-12-05: local third-party tools section in Tools panel (HiveToolPrep reuse); prior 2026-11-23 Neuron Eyes",
+      "modules": [
+        "Support/Tools.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Tools.py"
+      ]
+    },
+    "calculator": {
+      "note": "Wave A1 consolidation 2026-10-19; unary/equals 0-handling fixed",
+      "modules": [
+        "Support/Calculator.py"
+      ]
+    },
+    "dictionary_ui": {
+      "note": "Wave A2 consolidation 2026-10-19; Dictionary.py lookup UI (Dictionaries.py already locked)",
+      "modules": [
+        "Support/Dictionary.py"
+      ]
+    },
+    "translator": {
+      "note": "2026-11-27: NeuronTranslator moved to ADMIN (admin-only tool; not shipped). Assets/UI under ADMIN/.",
+      "modules": []
+    },
+    "postit": {
+      "note": "Wave A6 consolidation 2026-10-19; offset init fixed to None",
+      "modules": [
+        "Support/Postit.py"
+      ]
+    },
+    "neuron_editor": {
+      "note": "Wave A3 consolidation 2026-10-19; file_open cancel + utf-8 read",
+      "modules": [
+        "Support/NeuronEditor.py"
+      ]
+    },
+    "neuron_viewer": {
+      "note": "Wave A4 consolidation 2026-10-19; Tools parent-as-path guard",
+      "modules": [
+        "Support/NeuronViewer.py"
+      ]
+    },
+    "newspapers": {
+      "note": "Wave A5 consolidation 2026-10-19; load 928 RSS rows offscreen",
+      "modules": [
+        "Support/Newspapers.py"
+      ]
+    },
+    "radio": {
+      "note": "Temporarily unlocked 2026-11-12: stop audio on close when Conductor/Neury opened Radio",
+      "modules": [
+        "Support/Radio.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Radio.py"
+      ]
+    },
+    "tv": {
+      "note": "Temporarily unlocked 2026-11-12: highlight selected channel row when Neury plays TV",
+      "modules": [
+        "Support/TV.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/TV.py"
+      ]
+    },
+    "voting": {
+      "note": "Wave A10 + follow-up 2026-10-19; cast_vote hydrates DB-only votes; UI reports cast failure",
+      "modules": [
+        "Support/VotingDialog.py",
+        "Support/NeuronVoting.py",
+        "Support/QueuesVoting.py"
+      ]
+    },
+    "neuron_browser": {
+      "note": "Temporarily unlocked 2026-11-29: @name desktop links + warm-up + slide open/close; prior: Wave A11 / Windy WebGL",
+      "modules": [
+        "Support/NeuronBrowser.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/NeuronBrowser.py"
+      ]
+    },
+    "calendar_satellites": {
+      "note": "Re-locked 2026-11-08 after remote admin PIN for calendar delete/save",
+      "modules": [
+        "Support/CalendarNotify.py",
+        "Support/CalendarAPIServer.py"
+      ]
+    },
+    "pinging": {
+      "note": "Temporarily unlocked NeuronResident 2026-11-29: Projector owns PTUNNEL client (Resident was starving ISP-blocked relay); prior 2026-11-28 Pit ct=4 heal",
+      "modules": [
+        "Support/PingRouter.py",
+        "Support/PingScheduler.py",
+        "Support/Heartbeat.py",
+        "Support/UniversalConnector.py",
+        "Support/NeuronResident.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/NeuronResident.py"
+      ]
+    },
+    "connection_type": {
+      "note": "Re-locked MainNeuron.py 2026-11-16: startup temp_data=0 while in Personal (no MAIN id=1 collision)",
+      "modules": [
+        "Support/DeviceConnectionManager.py",
+        "Support/MainNeuron.py"
+      ],
+      "temporarily_unlocked_for_task": []
+    },
+    "webrtc_direct_direct": {
+      "note": "LOCKED 2026-11-18: sealed Direct<->Direct page/signal/TURN. Do not edit for reverse or dual-blocked fixes.",
+      "modules": [
+        "Support/PhoneCallDirectDirect.py"
+      ],
+      "temporarily_unlocked_for_task": []
+    },
+    "webrtc_direct_reverse": {
+      "note": "Re-locked 2026-11-29: Direct<->ISP-blocked (ct=4) sealed after Connecting grace + projector SSL + park/poll. Do not edit for dual-blocked.",
+      "modules": [
+        "Support/PhoneCallDirectReverse.py"
+      ],
+      "temporarily_unlocked_for_task": []
+    },
+    "webrtc_dual_blocked": {
+      "note": "Unlocked 2026-11-29: ISP-blocked<->Direct-relay<->ISP-blocked — verify/port Direct-ISP fixes (CAL_REQ retries, no-relay abort)",
+      "modules": [
+        "Support/PhoneCallDualBlocked.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/PhoneCallDualBlocked.py"
+      ]
+    },
+    "webrtc_calls": {
+      "note": "Temporarily unlocked PhoneUtil 2026-11-29: single smart decentralized web-app QR URL; PhoneCall/QueuesWebRTC still temp-unlocked",
+      "modules": [
+        "static/js/webrtc_room.js",
+        "Support/NeuronWebRTC.py",
+        "Support/NeuronWebRTCRoutes.py",
+        "Support/NeuronWebRTCIntegration.py",
+        "Support/NeuronWebRTCConference.py",
+        "Support/WebRTCRoomManager.py",
+        "Support/WebRTCPeerManager.py",
+        "Support/WebRTCPollingClient.py",
+        "Support/WebRTCSignalingAdapter.py",
+        "Support/WebRTCFirewallAwareSignaling.py",
+        "Support/WebRTCFirewallIntegration.py",
+        "Support/WebRTCConferenceUsage.py",
+        "Support/SimplifiedWebRTCSignaling.py",
+        "Support/webrtc_signaling_server.py",
+        "Support/webrtc_server.py",
+        "Support/webrtc_phone_launcher.py",
+        "Support/turn_server.py",
+        "Support/aiortc_engine.py",
+        "Support/CircularFrameBuffer.py",
+        "Support/FrameStreamingService.py",
+        "Support/SFUWebRTC.py",
+        "Support/QueuesSFU.py",
+        "Support/SFUServer.py",
+        "Support/SFUManager.py",
+        "Support/SFUService.py",
+        "Support/SFUSignaling.py",
+        "Support/SFUMetrics.py",
+        "Support/SFUBandwidthMonitor.py",
+        "Support/SFUNATTraversal.py",
+        "Support/SFUUtils.py",
+        "Support/SFUPeerDiscovery.py",
+        "Support/NeuronProjectorWebRTC.py",
+        "Support/Phone.py",
+        "Support/PhoneLoader.py",
+        "Support/PhoneAddPeers.py",
+        "Support/PhoneChat.py",
+        "Support/PhoneChatWorkers.py",
+        "Support/PhoneCall.py",
+        "Support/PhoneIncomingCall.py",
+        "Support/PhoneInitiateCall.py",
+        "Support/PhoneUtil.py",
+        "Support/Phone_system.py",
+        "Support/Phone_system_utils.py",
+        "Support/CallInviteShare.py",
+        "Support/VideoChat.py",
+        "Support/VideoChatCall.py",
+        "Support/VideoChatChat.py",
+        "Support/VideoChatOutgoing.py",
+        "Support/VideoChatIncoming.py",
+        "Support/VideoChatLoader.py",
+        "Support/ScreenShare.py",
+        "Support/RecordingManager.py",
+        "Support/QueuesWebRTC.py",
+        "templates/webrtc_access_denied.html",
+        "templates/webrtc_room.html",
+        "templates/Phone.html"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/PhoneCall.py",
+        "Support/PhoneUtil.py",
+        "Support/QueuesWebRTC.py"
+      ]
+    },
+    "desktop_contextmenu": {
+      "note": "Temporarily unlocked ContextMenu 2026-11-25: Open with Neuron Augmented Video Player; DesktopIcon stays in explicitly_not_locked. Prior: peer hover / block-report locks.",
+      "modules": [
+        "Support/ContextMenu.py",
+        "Support/FolderUtils.py",
+        "Support/DesktopPeer.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/ContextMenu.py",
+        "Support/DesktopPeer.py"
+      ]
+    },
+    "peers": {
+      "note": "Temporarily unlocked QueuesPeers 2026-11-19: stop reverse-sticky refresh on advertised-Direct ping clamp (false ISP-blocked)",
+      "modules": [
+        "Support/PeerCommunicationRouter.py",
+        "Support/QueuesPeers.py",
+        "Support/Peers.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Peers.py",
+        "Support/QueuesPeers.py"
+      ]
+    },
+    "rooms": {
+      "note": "Re-locked 2026-10-28 after Neuron Cards Professional Card button + mint on create.; Re-locked 2026-11-01 after unify block/report; Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "modules": [
+        "Support/RoomAddonTools.py",
+        "Support/RoomPresenceLive.py",
+        "Support/Rooms.py",
+        "Support/RoomsUtil.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Rooms.py",
+        "Support/RoomsUtil.py"
+      ]
+    },
+    "chat": {
+      "note": "Re-locked Chat.py 2026-11-03 after async wall load, background compress/send (async_send), camera warm, deferred recording manager; App Store DM uses NeuronOrchestrator.open_chat_with_peer (no Chat.py edit); Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "modules": [
+        "Support/Chat.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/ChatRoutes.py",
+        "Support/QueuesChat.py",
+        "Support/Chat.py"
+      ]
+    },
+    "diary": {
+      "modules": [
+        "Support/NeuronProjectorDiary.py",
+        "Support/Diary.py"
+      ],
+      "note": "Re-locked 2026-11-01 after peer-block UI sync; Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "temporarily_unlocked_for_task": [
+        "Support/Diary.py"
+      ]
+    },
+    "vault": {
+      "note": "Temporarily unlocked Vault.py 2026-12-03: sandbox NSK default under User/DisasterRecovery",
+      "modules": [
+        "Support/Vault.py",
+        "Support/NeuronProjectorVault.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Vault.py"
+      ]
+    },
+    "dictionaries": {
+      "note": "Temporarily unlocked 2026-11-15: taskbar save icon lights on every save_data (incl. background)",
+      "modules": [
+        "Support/Dictionaries.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Dictionaries.py"
+      ]
+    },
+    "community": {
+      "note": "Community features and community queues/projector; Re-locked 2026-11-01 after unify block/report; Re-locked 2026-11-01 after peer-block UI sync; Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "modules": [
+        "Support/Community.py",
+        "Support/CommunityInfo.py",
+        "Support/CommunityAssets.py",
+        "Support/CommunityAds.py",
+        "Support/CommunityAdsNet.py",
+        "Support/CommunityWow.py",
+        "Support/CommunityBarters.py",
+        "Support/CommunityLinks.py",
+        "Support/CommunityGoodsServices.py",
+        "Support/QueuesCommunities.py",
+        "Support/NeuronProjectorCommunities.py",
+        "Support/CommunityMembers.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/CommunityMembers.py"
+      ]
+    },
+    "calendar": {
+      "note": "Temporarily unlocked Calendar.py 2026-11-11: Neury companion voice on calendar alarms",
+      "modules": [
+        "Support/Calendar.py",
+        "Support/NeuronProjectorCalendar.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Calendar.py"
+      ]
+    },
+    "macros": {
+      "note": "Temporarily unlocked 2026-11-23: Neuron Eyes / gesture hub macros",
+      "modules": [
+        "Support/Macros.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Macros.py"
+      ]
+    },
+    "neuronizing": {
+      "note": "PENDING unlock ask 2026-10-26: Files.py retrieve HTTP_CHUNK failure; ManagePublicFiles/Public* stay locked",
+      "modules": [
+        "Support/ManagePublicFiles.py",
+        "Support/PublicFilesBackend.py",
+        "Support/NeuronProjectorPublicFiles.py"
+      ]
+    },
+    "encdec": {
+      "note": "Re-locked 2026-11-03 after DPAPI-wrap encdec_local.secret for balance seals",
+      "modules": [
+        "Support/EncDec.py"
+      ]
+    },
+    "global_style": {
+      "note": "Unlocked: plain-only tips + clip fix",
+      "modules": []
+    },
+    "goals": {
+      "modules": [
+        "Support/Goals.py"
+      ]
+    },
+    "menu": {
+      "note": "Temporarily unlocked 2026-11-29: single decentralized web-app QR (no www hub)",
+      "modules": [
+        "Support/Menu.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Menu.py"
+      ]
+    },
+    "folder": {
+      "modules": [
+        "Support/Folder.py",
+        "Support/FolderUtils.py"
+      ]
+    },
+    "related_comms": {
+      "note": "Temporarily unlocked Communication 2026-11-29: relay peer score + reliability for web-app QR; SendData still temp-unlocked",
+      "modules": [
+        "Support/Communication.py",
+        "Support/PortForwardingUtil.py",
+        "Support/SendData.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Communication.py",
+        "Support/SendData.py"
+      ]
+    },
+    "hubs": {
+      "note": "Temporarily unlocked Initializations 2026-12-05: major apply handoff to progress-UI relauncher (no silent Building-desktop extract); Misc prior unlock retained",
+      "modules": [
+        "Support/Misc.py",
+        "Support/Initializations.py",
+        "Support/ConductorSafeText.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Initializations.py",
+        "Support/Misc.py"
+      ]
+    },
+    "neury": {
+      "note": "Unlocked 2026-10-29 for universal Neury GPT-like spine (all subjects/surfaces)",
+      "modules": []
+    },
+    "hive": {
+      "note": "Unlocked 2026-10-29 for universal Neury GPT-like spine (mesh fanout)",
+      "modules": []
+    },
+    "wallet_cloudspace": {
+      "note": "Re-locked 2026-11-22 after Neuron_Data write probe + taller drive combo",
+      "modules": [
+        "Support/CloudSpace.py"
+      ],
+      "temporarily_unlocked_for_task": []
+    },
+    "wallet_balance": {
+      "note": "Wave B consolidation 2026-10-19",
+      "modules": [
+        "Support/Balance.py"
+      ]
+    },
+    "wallet_askgive": {
+      "note": "Re-locked 2026-10-26 after QueuesNeurons NEU_ASK purchase-gate verify",
+      "modules": [
+        "Support/AskGive.py",
+        "Support/QueuesNeurons.py"
+      ]
+    },
+    "wallet_transactions": {
+      "note": "Temporarily unlocked 2026-11-20: float timestamp int() crash on note withdraw",
+      "modules": [
+        "Support/Transactions.py",
+        "Support/NeuronBills.py",
+        "Support/Withdraw.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Transactions.py",
+        "Support/NeuronBills.py",
+        "Support/Withdraw.py"
+      ]
+    },
+    "wallet_subscriptions": {
+      "note": "Removed 2026-10-28 — Support/Subscriptions.py deleted; Subscriptions table dropped from Template + live DB.",
+      "modules": []
+    },
+    "wallet_neurons_alias": {
+      "note": "Wave B consolidation 2026-10-19; App debit + signed GFT + storage index fix",
+      "modules": [
+        "Support/Neurons.py"
+      ]
+    },
+    "wallet_purchase": {
+      "note": "Temporarily unlocked 2026-11-21: NAV cinema hybrid product checkout hooks (neuron_checkout + browser fallback)",
+      "modules": [
+        "Support/PurchaseNeurons.py",
+        "Support/PaymentGateway.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/PurchaseNeurons.py",
+        "Support/PaymentGateway.py"
+      ]
+    },
+    "identity_profile": {
+      "note": "Temporarily unlocked 2026-11-18: Profile.ui language pass + system section i18n",
+      "modules": [
+        "Support/Profile.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Profile.py"
+      ]
+    },
+    "identity_contacts": {
+      "note": "Temporarily unlocked 2026-11-07 for Contacts main-thread deferral (open must not stall GUI); prior: tags/campaign + invite toolbar",
+      "modules": [
+        "Support/ContactsInviteDialog.py",
+        "Support/NeuronProjectorContacts.py",
+        "Support/Contacts.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Contacts.py"
+      ]
+    },
+    "identity_devices": {
+      "note": "Temporarily unlocked Devices 2026-11-08 for auth popup authorize/deny + contacts wording; prior: checkbox stateChanged lambda 2026-11-03",
+      "modules": [
+        "Support/Devices.py",
+        "Support/NeuronProjectorDevices.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Devices.py"
+      ]
+    },
+    "system_settings": {
+      "note": "Wave B consolidation 2026-10-19; Re-locked 2026-11-01 after peer-block UI sync",
+      "modules": [
+        "Support/System.py"
+      ]
+    },
+    "statistics": {
+      "note": "Wave B consolidation 2026-10-19",
+      "modules": [
+        "Support/Statistics.py"
+      ]
+    },
+    "help": {
+      "note": "Re-locked WidgetHelp.py 2026-11-10 after ? badge paintEvent + windowOpacity (no QGraphicsOpacityEffect clip); Help.py still temp-unlocked",
+      "modules": [
+        "Support/Help.py",
+        "Support/WidgetHelp.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Help.py"
+      ]
+    },
+    "resident_satellites": {
+      "note": "Wave E consolidation 2026-10-19; CGNAT/chat/parked/NAT/relay fixes. NeuronResidentChat.py unlocked 2026-10-23 for HTML chat parity (sent_any UnboundLocalError + inbound pending).",
+      "modules": [
+        "Support/NeuronResidentCGNAT.py",
+        "Support/NeuronResidentFirewall.py",
+        "Support/NeuronResidentUtils.py",
+        "Support/NeuronResidentCrawl.py",
+        "Support/PeerIPRegistry.py",
+        "Support/ParkedPacketRetriever.py"
+      ]
+    },
+    "chat_satellites": {
+      "note": "Re-locked ChatDelegate.py 2026-11-03 after deferred attachment media load (video/audio freezes); Temporarily unlocked 2026-11-04 for peer hover on chat message name/avatar",
+      "modules": [
+        "Support/ChatUtil.py",
+        "Support/ChatUtil1.py",
+        "Support/ChatMessageSync.py",
+        "Support/NeuronProjectorChats.py",
+        "Support/ChatDelegate.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/ChatDelegate.py"
+      ]
+    },
+    "diary_satellites": {
+      "note": "Temporarily unlocked QueuesDiary 2026-11-26: HTML diary Web Push + socket broadcast on inbound CMD_DRY_PST; prior: DiaryWidgets peer hover",
+      "modules": [
+        "Support/DiaryMediaHandler.py",
+        "Support/DiaryWidgets1.py",
+        "Support/QueuesDiary.py",
+        "Support/DiaryWidgets.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/DiaryWidgets.py",
+        "Support/QueuesDiary.py"
+      ]
+    },
+    "rooms_peers_queues": {
+      "note": "Wave E consolidation 2026-10-19; ROM_DEL icon/room fix; Re-locked 2026-11-01 after unify block/report; Re-locked 2026-11-01 after peer-block UI sync; Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "modules": [
+        "Support/QueuesRooms.py",
+        "Support/QueuesRoomLive.py",
+        "Support/PeersUtils.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/PeersUtils.py"
+      ]
+    },
+    "vault_files_queues": {
+      "note": "Temporarily unlocked QueuesFiles 2026-11-25: early NAVP/VLC stream on chunk 0 during desktop retrieve; QueuesVault stays locked",
+      "modules": [
+        "Support/QueuesVault.py",
+        "Support/QueuesFiles.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/QueuesFiles.py"
+      ]
+    },
+    "neury_hive_rest": {
+      "note": "Unlocked 2026-10-29 for universal Neury GPT-like spine (agent facade + hive payment)",
+      "modules": []
+    },
+    "sfu_extras": {
+      "note": "Merged into webrtc_calls 2026-10-23; kept empty placeholder for area id stability",
+      "modules": []
+    },
+    "subprocess_hubs": {
+      "note": "Temporarily unlocked Subprocesses.py 2026-12-03: in-sandbox PHP error_log + rotation",
+      "modules": [
+        "Support/Service_manager.py",
+        "Support/Subprocesses.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Subprocesses.py"
+      ]
+    },
+    "nat_relay": {
+      "note": "Wave E consolidation 2026-10-19; hardcoded home IP + send_packet kwargs fixed",
+      "modules": [
+        "Support/NATTraversal.py",
+        "Support/RelayDiscovery.py",
+        "Support/RelayPacketHandler.py",
+        "Support/CorporateNATTraversal.py"
+      ]
+    },
+    "groups": {
+      "note": "Wave C consolidation 2026-10-19; Temporarily unlocked 2026-11-04 for peer hover card (CHAT/CALL/BLOCK/REPORT/DELETE)",
+      "modules": [
+        "Support/Groups.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Groups.py"
+      ]
+    },
+    "web_search": {
+      "note": "Unlocked 2026-10-29 for universal Neury grounding (SearchWEB cascade); crawler/indexer unlocked with area",
+      "modules": []
+    },
+    "public_files_search_queues": {
+      "note": "Wave C consolidation 2026-10-19; SearchPublicFiles left unlocked (archives task)",
+      "modules": [
+        "Support/QueuesPublicFiles.py",
+        "Support/PublicFileWorker.py",
+        "Support/PublicFileDialog.py"
+      ]
+    },
+    "streaming_chunks": {
+      "note": "Temporarily unlocked Chunk_streaming_server.py 2026-11-10: reverse poll must drain parked CAL_REQ mailbox",
+      "modules": [
+        "Support/Chunk_streaming_server.py",
+        "Support/StreamingBackend.py",
+        "Support/PeerChunkFetcher.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Chunk_streaming_server.py"
+      ]
+    },
+    "world_news": {
+      "note": "Re-locked QueuesNews 2026-11-03 after App Store PUR/.napp + post-install settle + RAT handler",
+      "modules": [
+        "Support/NewsWorld.py",
+        "Support/News.py",
+        "Support/QueuesNews.py",
+        "Support/NeuronProjectorNews.py"
+      ]
+    },
+    "ads_clicker": {
+      "note": "Wave C consolidation 2026-10-19; post-lock billing/columns/credit-after-visit",
+      "modules": [
+        "Support/NewsAds.py",
+        "Support/Ads.py",
+        "Support/NeuronClicker.py"
+      ]
+    },
+    "market_promos_store": {
+      "note": "Re-locked NewsAppStore 2026-11-03 after compact/list/grid UI polish (clipping, logos, featured sort, text scrim); Promotions still temp-unlocked for Web Apps",
+      "modules": [
+        "Support/NewsPromotions.py",
+        "Support/NewsStore.py",
+        "Support/NewsAppStore.py",
+        "Support/QueuesPromotions.py",
+        "Support/NewsMarket.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/NewsPromotions.py",
+        "Support/QueuesPromotions.py"
+      ]
+    },
+    "updates_apps": {
+      "note": "Temporarily unlocked Apps.py 2026-11-21: logos from Apps.logo only (no manifest fallback/overwrite); prior: NewsUpdates/AppFeatures temp-unlocked",
+      "modules": [
+        "Support/NewsUpdates.py",
+        "Support/AppUpdates.py",
+        "Support/Apps.py",
+        "Support/AppBroker.py",
+        "Support/AppFeatures.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Apps.py",
+        "Support/AppFeatures.py",
+        "Support/NewsUpdates.py"
+      ]
+    },
+    "websites": {
+      "note": "Wave D consolidation 2026-10-19; post-lock UPD path/zip-slip/WEB_REM owner; Temporarily unlocked 2026-11-03 for Web Apps sandbox/serve",
+      "modules": [
+        "Support/Websites.py",
+        "Support/QueuesWebsites.py",
+        "Support/WebsiteServer.py",
+        "Support/WebsiteDistributor.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/WebsiteServer.py",
+        "Support/QueuesWebsites.py"
+      ]
+    },
+    "neuronpedia": {
+      "note": "Unlocked 2026-10-29 for universal Neury spine (Pedia generate via neury_resolve_ask)",
+      "modules": []
+    },
+    "lottery": {
+      "note": "Wave D consolidation 2026-10-19",
+      "modules": [
+        "Support/Lottery.py"
+      ]
+    },
+    "reliability": {
+      "note": "Re-locked 2026-10-28 after Neuron Cards weighted rating integration.; Re-locked 2026-11-01 after unify block/report",
+      "modules": [
+        "Support/ReliabilityCert.py",
+        "Support/QueuesReputation.py",
+        "Support/NeuronReputation.py"
+      ]
+    },
+    "home_feed": {
+      "note": "Wave D consolidation 2026-10-19; Temporarily unlocked Home.py 2026-11-14: close Home on update quit so shutdown does not hang",
+      "modules": [
+        "Support/Home.py",
+        "Support/HomeFeed.py",
+        "Support/HomeFeedItems.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Home.py"
+      ]
+    },
+    "major_upgrade_ux": {
+      "note": "Temporarily unlocked 2026-12-05: major restart dialog Abort/Delay5m/RestartNow + hard exit after relauncher + progress UI handoff; prior train_reset OTA.",
+      "modules": [
+        "Support/MajorUpgrade.py",
+        "Support/ModuleSecurity.py",
+        "Support/MajorInstall.py",
+        "Support/DbSchemaMigrate.py",
+        "Support/QueuesAdmin.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/MajorUpgrade.py",
+        "Support/ModuleSecurity.py",
+        "Support/MajorInstall.py",
+        "Support/DbSchemaMigrate.py",
+        "Support/QueuesAdmin.py"
+      ]
+    },
+    "mail": {
+      "note": "Temporarily unlocked 2026-11-07 for Mail main-thread deferral on open; prior: campaign queue + Wave D / N2N",
+      "modules": [
+        "Support/NeuronMailApi.py",
+        "Support/NeuronProjectorMail.py",
+        "Support/NeuronMail.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/NeuronMailApi.py",
+        "Support/NeuronProjectorMail.py",
+        "Support/NeuronMail.py"
+      ]
+    },
+    "crm": {
+      "note": "Wave D consolidation 2026-10-19",
+      "modules": [
+        "Support/NeuronCRM.py",
+        "Support/NeuronCRMNeury.py",
+        "Support/NeuronProjectorCRM.py"
+      ]
+    },
+    "collabora": {
+      "note": "Wave D consolidation 2026-10-19; post-lock WOPI token required + file_id bind",
+      "modules": [
+        "Support/NeuronCollabora.py",
+        "Support/CollaboraWopi.py",
+        "Support/QueuesCollabora.py"
+      ]
+    },
+    "podcast_channel": {
+      "note": "Re-locked 2026-10-28 after Neuron Cards mint/channel embed on ProfessionalChannel.",
+      "modules": [
+        "Support/PodcastSchedule.py",
+        "Support/ProfessionalChannel.py"
+      ]
+    },
+    "timed_activities": {
+      "note": "Temporarily unlocked 2026-11-19: Service_*.webp start bubbles + started-flag reset for Conductor/desktop alerts",
+      "modules": [
+        "Support/TimedActivities.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/TimedActivities.py"
+      ]
+    },
+    "projector_core": {
+      "note": "Temporarily unlocked NeuronProjector 2026-11-29: relay owner-data enforcement + smart connect (Utils stays locked)",
+      "modules": [
+        "Support/NeuronProjector.py",
+        "Support/NeuronProjectorUtils.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/NeuronProjector.py"
+      ]
+    },
+    "neuron_cards": {
+      "note": "New Neuron Cards stack — left unlocked for polish (wallet CSS/JS + People.db helpers).",
+      "modules": []
+    },
+    "archives": {
+      "note": "Re-locked 2026-11-02 after PDF extract fallback: pymupdf (AGPL) replaced with pypdfium2.; Temporarily unlocked 2026-11-08 for NeuronRagger Phase A/B extract unification (shared extract path for Teach Neury / WKP)",
+      "modules": [
+        "Support/Archives.py"
+      ],
+      "temporarily_unlocked_for_task": [
+        "Support/Archives.py"
+      ]
+    }
+  },
+  "explicitly_not_locked": [
+    "Support/SearchPublicFiles.py",
+    "Support/Files.py",
+    "Support/ManagePublicFiles.py",
+    "Support/Folder.py",
+    "Support/FolderUtils.py",
+    "Support/DesktopIcon.py",
+    "Support/ChannelStudio.py",
+    "Support/NeuronCards.py",
+    "Support/NeuronCardsDialog.py",
+    "Support/NeuronCardsAtlas.py",
+    "Support/NeuronCardsBadge.py",
+    "Support/NeuronCardsExchange.py",
+    "Support/NeuronProjectorCards.py",
+    "Support/QueuesCards.py",
+    "Support/NeuronCardsNeury.py",
+    "Support/Conductor.py",
+    "Support/ConductorLifeRail.py",
+    "Support/ConductorPower.py",
+    "Support/SplashIPC.py",
+    "Support/SplashUI.py",
+    "Support/SplashHost.py",
+    "Support/SplashCover.py",
+    "Support/SplashNeural.py",
+    "Neuron.py"
+  ]
+}
