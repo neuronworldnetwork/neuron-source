@@ -7,12 +7,15 @@ import os
 import shutil
 import threading
 
-from PySide6.QtCore import Qt, QObject, Signal, QThread, QTimer, QSize
-from PySide6.QtGui import QFont, QIcon, QPixmap, QPainter, QColor, QBrush, QLinearGradient
+from PySide6.QtCore import Qt, QObject, Signal, QThread, QTimer, QSize, QPoint, QRect
+from PySide6.QtGui import (
+    QFont, QIcon, QPixmap, QPainter, QColor, QBrush, QLinearGradient, QPen,
+)
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget,
     QListWidgetItem, QTextEdit, QFileDialog, QComboBox, QWidget, QMessageBox,
-    QProgressBar, QApplication, QAbstractItemView,
+    QProgressBar, QApplication, QAbstractItemView, QFrame, QScrollArea,
+    QSizePolicy, QLayout, QLayoutItem,
 )
 
 import Support.Header as init
@@ -814,8 +817,225 @@ def show_output_disposition(paths, parent=None):
     dialog.exec()
 
 
+class _FlowLayout(QLayout):
+    """Simple wrapping chip layout for capability / example pills."""
+
+    def __init__(self, parent=None, margin=0, h_spacing=8, v_spacing=8):
+        super().__init__(parent)
+        self._items = []
+        self._hspace = h_spacing
+        self._vspace = v_spacing
+        self.setContentsMargins(margin, margin, margin, margin)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items[index]
+        return None
+
+    def takeAt(self, index):
+        if 0 <= index < len(self._items):
+            return self._items.pop(index)
+        return None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._do_layout(QRect(0, 0, width, 0), True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._do_layout(rect, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        size += QSize(m.left() + m.right(), m.top() + m.bottom())
+        return size
+
+    def _do_layout(self, rect, test_only):
+        x = rect.x()
+        y = rect.y()
+        line_h = 0
+        for item in self._items:
+            space_x = self._hspace
+            space_y = self._vspace
+            next_x = x + item.sizeHint().width() + space_x
+            if next_x - space_x > rect.right() and line_h > 0:
+                x = rect.x()
+                y = y + line_h + space_y
+                next_x = x + item.sizeHint().width() + space_x
+                line_h = 0
+            if not test_only:
+                item.setGeometry(QRect(QPoint(x, y), item.sizeHint()))
+            x = next_x
+            line_h = max(line_h, item.sizeHint().height())
+        return y + line_h - rect.y()
+
+
+class _DropZone(QFrame):
+    """Clickable / drag-drop file area."""
+
+    clicked = Signal()
+    files_dropped = Signal(list)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName('localToolDropZone')
+        self.setAcceptDrops(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMinimumHeight(88)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(4)
+        self.lbl_title = QLabel('Drop files here')
+        self.lbl_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_title.setStyleSheet('font-size: 13px; font-weight: 600; color: #e8ecf4;')
+        self.lbl_sub = QLabel('or click to browse')
+        self.lbl_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_sub.setStyleSheet('color: #9aa3b5; font-size: 11px;')
+        lay.addWidget(self.lbl_title)
+        lay.addWidget(self.lbl_sub)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+        super().mousePressEvent(event)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData() and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            self.setProperty('dragOver', True)
+            self.style().unpolish(self)
+            self.style().polish(self)
+        else:
+            event.ignore()
+
+    def dragLeaveEvent(self, event):
+        self.setProperty('dragOver', False)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        super().dragLeaveEvent(event)
+
+    def dropEvent(self, event):
+        self.setProperty('dragOver', False)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        paths = []
+        for url in (event.mimeData().urls() or []):
+            path = url.toLocalFile()
+            if path and os.path.isfile(path):
+                paths.append(path)
+        if paths:
+            self.files_dropped.emit(paths)
+        event.acceptProposedAction()
+
+    def set_file_summary(self, count, names_line):
+        if count <= 0:
+            self.lbl_title.setText('Drop files here')
+            self.lbl_sub.setText('or click to browse')
+        else:
+            self.lbl_title.setText('%s file(s) ready' % count)
+            self.lbl_sub.setText(names_line or 'Click to add more')
+
+
+_WORKSPACE_QSS = """
+QFrame#localToolHero {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 rgba(36, 48, 72, 210), stop:1 rgba(22, 28, 42, 210));
+    border: 1px solid rgba(255,255,255,28);
+    border-radius: 14px;
+}
+QFrame#localToolCard {
+    background: rgba(18, 24, 38, 170);
+    border: 1px solid rgba(255,255,255,22);
+    border-radius: 12px;
+}
+QFrame#localToolDropZone {
+    background: rgba(12, 16, 28, 120);
+    border: 1.5px dashed rgba(120, 140, 180, 140);
+    border-radius: 12px;
+}
+QFrame#localToolDropZone[dragOver="true"] {
+    border: 1.5px dashed #3d8bfd;
+    background: rgba(61, 139, 253, 35);
+}
+QLabel#localToolEyebrow {
+    color: #8fa0b8;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+}
+QLabel#localToolHeroTitle {
+    color: #f4f7fb;
+    font-size: 22px;
+    font-weight: 700;
+}
+QLabel#localToolHeroSub {
+    color: #b7c0d0;
+    font-size: 12px;
+}
+QLabel#localToolChip {
+    background: rgba(61, 139, 253, 40);
+    color: #d7e6ff;
+    border-radius: 9px;
+    padding: 3px 10px;
+    font-size: 11px;
+}
+QPushButton#localToolPill {
+    background: rgba(255,255,255,14);
+    color: #e8ecf4;
+    border: 1px solid rgba(255,255,255,28);
+    border-radius: 14px;
+    padding: 7px 12px;
+    text-align: left;
+}
+QPushButton#localToolPill:hover {
+    background: rgba(61, 139, 253, 45);
+    border-color: rgba(61, 139, 253, 120);
+}
+QPushButton#localToolPill:checked {
+    background: rgba(61, 139, 253, 70);
+    border-color: #3d8bfd;
+    color: #ffffff;
+    font-weight: 600;
+}
+QPushButton#localToolExample {
+    background: rgba(255,255,255,10);
+    color: #dbe3f0;
+    border: 1px solid rgba(255,255,255,20);
+    border-radius: 12px;
+    padding: 8px 12px;
+    text-align: left;
+}
+QPushButton#localToolExample:hover {
+    background: rgba(46, 204, 113, 35);
+    border-color: rgba(46, 204, 113, 120);
+}
+QFrame#localToolFooter {
+    background: rgba(14, 18, 28, 180);
+    border-top: 1px solid rgba(255,255,255,18);
+}
+"""
+
+
 class LocalToolWorkspaceDialog(QDialog):
-    """Pick a catalog capability for a third-party tool and run it locally."""
+    """Modern local-tool studio: hero, capability chips, example pills, drop zone."""
 
     job_finished = Signal(dict)
 
@@ -828,12 +1048,13 @@ class LocalToolWorkspaceDialog(QDialog):
         self._selected_job = None
         self._busy = False
         self._install_checked = False
+        self._job_buttons = []
+        self._example_buttons = []
 
         self.setWindowTitle('%s - local tool' % self.label)
-        self.setMinimumSize(960, 680)
-        self.resize(1100, 760)
+        self.setMinimumSize(980, 700)
+        self.resize(1120, 780)
         self.setModal(False)
-        # Maximizable / resizable so list boxes can grow
         self.setWindowFlags(
             Qt.WindowType.Window
             | Qt.WindowType.WindowTitleHint
@@ -843,65 +1064,123 @@ class LocalToolWorkspaceDialog(QDialog):
         )
         try:
             from Support.GlobalStyle import get_main_dialog_style
-            self.setStyleSheet(get_main_dialog_style())
+            self.setStyleSheet(get_main_dialog_style() + '\n' + _WORKSPACE_QSS)
         except Exception:
-            pass
+            self.setStyleSheet(_WORKSPACE_QSS)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 14, 16, 14)
-        root.setSpacing(8)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
-        header = QHBoxLayout()
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body_host = QWidget()
+        body = QVBoxLayout(body_host)
+        body.setContentsMargins(20, 18, 20, 16)
+        body.setSpacing(14)
+
+        # --- Hero ---
+        hero = QFrame()
+        hero.setObjectName('localToolHero')
+        hero_lay = QHBoxLayout(hero)
+        hero_lay.setContentsMargins(18, 16, 18, 16)
+        hero_lay.setSpacing(14)
         self._icon_lbl = QLabel()
-        self._icon_lbl.setFixedSize(72, 48)
-        header.addWidget(self._icon_lbl)
-        head_text = QVBoxLayout()
-        title = QLabel(self.label)
-        title.setFont(QFont('Segoe UI', 16, QFont.Weight.Bold))
-        head_text.addWidget(title)
+        self._icon_lbl.setFixedSize(96, 72)
+        hero_lay.addWidget(self._icon_lbl)
+        hero_text = QVBoxLayout()
+        hero_text.setSpacing(4)
+        eyebrow = QLabel('LOCAL STUDIO')
+        eyebrow.setObjectName('localToolEyebrow')
+        hero_text.addWidget(eyebrow)
+        self.lbl_hero_title = QLabel(self.label)
+        self.lbl_hero_title.setObjectName('localToolHeroTitle')
+        hero_text.addWidget(self.lbl_hero_title)
         blurb = (_entry_for_key(self.tool_key) or {}).get('blurb') or ''
-        sub = QLabel(blurb or 'Run Hive capabilities for this tool on your own machine.')
-        sub.setWordWrap(True)
-        head_text.addWidget(sub)
-        header.addLayout(head_text, 1)
-        root.addLayout(header)
+        self.lbl_hero_sub = QLabel(blurb or 'Run this open-source tool on your own machine.')
+        self.lbl_hero_sub.setObjectName('localToolHeroSub')
+        self.lbl_hero_sub.setWordWrap(True)
+        hero_text.addWidget(self.lbl_hero_sub)
+        chip_row = QHBoxLayout()
+        self.lbl_license_chip = QLabel('...')
+        self.lbl_license_chip.setObjectName('localToolChip')
+        chip_row.addWidget(self.lbl_license_chip)
+        chip_row.addStretch(1)
+        self.btn_credits = QPushButton('Credits')
+        self.btn_credits.setCheckable(True)
+        self.btn_credits.setIcon(_button_icon('done'))
+        self.btn_credits.toggled.connect(self._toggle_credits)
+        chip_row.addWidget(self.btn_credits)
+        hero_text.addLayout(chip_row)
+        hero_lay.addLayout(hero_text, 1)
+        body.addWidget(hero)
 
-        # Compact scrollable credits — keep list boxes tall
         self.txt_credits = QTextEdit()
         self.txt_credits.setReadOnly(True)
-        self.txt_credits.setMaximumHeight(88)
-        self.txt_credits.setPlaceholderText('Loading credits...')
+        self.txt_credits.setMaximumHeight(96)
+        self.txt_credits.hide()
         self.txt_credits.setStyleSheet(
-            'QTextEdit { background: rgba(0,0,0,40); border-radius: 6px; color: #c5c9d3; padding: 4px; }'
+            'QTextEdit { background: rgba(0,0,0,45); border-radius: 8px; color: #c5c9d3; padding: 6px; }'
         )
-        root.addWidget(self.txt_credits)
+        body.addWidget(self.txt_credits)
 
-        body = QHBoxLayout()
-        left = QVBoxLayout()
-        left.addWidget(QLabel('What you can do'))
-        self.lst_jobs = QListWidget()
-        self.lst_jobs.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.lst_jobs.currentItemChanged.connect(self._on_job_selected)
-        left.addWidget(self.lst_jobs, 1)
-        body.addLayout(left, 1)
-
-        right = QVBoxLayout()
-        self.lbl_job_title = QLabel('Select a capability')
-        self.lbl_job_title.setFont(QFont('Segoe UI', 12, QFont.Weight.Bold))
-        right.addWidget(self.lbl_job_title)
+        # --- Capability (chips, not a tall empty list) ---
+        cap_card = QFrame()
+        cap_card.setObjectName('localToolCard')
+        cap_lay = QVBoxLayout(cap_card)
+        cap_lay.setContentsMargins(16, 14, 16, 14)
+        cap_lay.setSpacing(8)
+        cap_eye = QLabel('CAPABILITY')
+        cap_eye.setObjectName('localToolEyebrow')
+        cap_lay.addWidget(cap_eye)
+        self.lbl_job_title = QLabel('Loading...')
+        self.lbl_job_title.setFont(QFont('Segoe UI', 15, QFont.Weight.Bold))
+        cap_lay.addWidget(self.lbl_job_title)
         self.lbl_job_blurb = QLabel('')
         self.lbl_job_blurb.setWordWrap(True)
-        right.addWidget(self.lbl_job_blurb)
+        self.lbl_job_blurb.setStyleSheet('color: #b7c0d0;')
+        cap_lay.addWidget(self.lbl_job_blurb)
+        self.job_chip_host = QWidget()
+        self.job_chip_flow = _FlowLayout(self.job_chip_host, h_spacing=8, v_spacing=8)
+        self.job_chip_host.setLayout(self.job_chip_flow)
+        self.job_chip_host.hide()
+        cap_lay.addWidget(self.job_chip_host)
+        body.addWidget(cap_card)
 
-        right.addWidget(QLabel('Examples (click to use)'))
-        self.lst_examples = QListWidget()
-        self.lst_examples.itemClicked.connect(self._on_example_clicked)
-        right.addWidget(self.lst_examples, 1)
+        # --- Examples as pills ---
+        ex_card = QFrame()
+        ex_card.setObjectName('localToolCard')
+        ex_lay = QVBoxLayout(ex_card)
+        ex_lay.setContentsMargins(16, 14, 16, 14)
+        ex_lay.setSpacing(8)
+        ex_eye = QLabel('TRY ONE OF THESE')
+        ex_eye.setObjectName('localToolEyebrow')
+        ex_lay.addWidget(ex_eye)
+        self.example_host = QWidget()
+        self.example_flow = _FlowLayout(self.example_host, h_spacing=8, v_spacing=8)
+        self.example_host.setLayout(self.example_flow)
+        ex_lay.addWidget(self.example_host)
+        body.addWidget(ex_card)
+
+        # --- Files + prompt ---
+        work_card = QFrame()
+        work_card.setObjectName('localToolCard')
+        work_lay = QVBoxLayout(work_card)
+        work_lay.setContentsMargins(16, 14, 16, 14)
+        work_lay.setSpacing(10)
+        work_eye = QLabel('YOUR INPUT')
+        work_eye.setObjectName('localToolEyebrow')
+        work_lay.addWidget(work_eye)
+
+        self.drop_zone = _DropZone()
+        self.drop_zone.clicked.connect(self._add_files)
+        self.drop_zone.files_dropped.connect(self._accept_dropped_files)
+        work_lay.addWidget(self.drop_zone)
 
         file_row = QHBoxLayout()
-        self.lbl_files = QLabel('No files selected')
-        file_row.addWidget(self.lbl_files, 1)
-        self.btn_add = QPushButton('Add files...')
+        self.btn_add = QPushButton('Add files')
         self.btn_add.setIcon(_button_icon('add'))
         self.btn_add.clicked.connect(self._add_files)
         self.btn_clear = QPushButton('Clear')
@@ -909,84 +1188,184 @@ class LocalToolWorkspaceDialog(QDialog):
         self.btn_clear.clicked.connect(self._clear_files)
         file_row.addWidget(self.btn_add)
         file_row.addWidget(self.btn_clear)
-        right.addLayout(file_row)
+        file_row.addStretch(1)
+        fmt_lbl = QLabel('Output')
+        fmt_lbl.setStyleSheet('color: #9aa3b5;')
+        file_row.addWidget(fmt_lbl)
+        self.cmb_format = QComboBox()
+        self.cmb_format.setMinimumWidth(120)
+        file_row.addWidget(self.cmb_format)
+        work_lay.addLayout(file_row)
 
-        right.addWidget(QLabel('Instruction'))
+        prompt_lbl = QLabel('Instruction')
+        prompt_lbl.setStyleSheet('color: #9aa3b5;')
+        work_lay.addWidget(prompt_lbl)
         self.txt_instruction = QTextEdit()
         self.txt_instruction.setPlaceholderText('Describe what you want...')
-        self.txt_instruction.setMaximumHeight(100)
-        right.addWidget(self.txt_instruction)
+        self.txt_instruction.setMinimumHeight(90)
+        self.txt_instruction.setMaximumHeight(140)
+        work_lay.addWidget(self.txt_instruction)
+        body.addWidget(work_card)
+        body.addStretch(1)
 
-        fmt_row = QHBoxLayout()
-        fmt_row.addWidget(QLabel('Output format'))
-        self.cmb_format = QComboBox()
-        fmt_row.addWidget(self.cmb_format, 1)
-        right.addLayout(fmt_row)
+        scroll.setWidget(body_host)
+        root.addWidget(scroll, 1)
 
+        # --- Footer action bar ---
+        footer = QFrame()
+        footer.setObjectName('localToolFooter')
+        foot = QHBoxLayout(footer)
+        foot.setContentsMargins(20, 12, 20, 12)
+        foot.setSpacing(12)
+        stage_col = QVBoxLayout()
+        stage_col.setSpacing(4)
         self.lbl_stage = QLabel('Opening...')
         self.lbl_stage.setStyleSheet('color: #9aa3b5;')
-        right.addWidget(self.lbl_stage)
+        stage_col.addWidget(self.lbl_stage)
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
+        self.bar.setFixedHeight(8)
         self.bar.hide()
-        right.addWidget(self.bar)
-
-        run_row = QHBoxLayout()
+        stage_col.addWidget(self.bar)
+        foot.addLayout(stage_col, 1)
         self.btn_run = QPushButton('Run on this PC')
         self.btn_run.setIcon(_button_icon('run'))
+        self.btn_run.setMinimumHeight(38)
         self.btn_run.clicked.connect(self._run_selected)
         self.btn_close = QPushButton('Close')
         self.btn_close.setIcon(_button_icon('close'))
+        self.btn_close.setMinimumHeight(38)
         self.btn_close.clicked.connect(self.reject)
-        run_row.addWidget(self.btn_run)
-        run_row.addWidget(self.btn_close)
-        right.addLayout(run_row)
-
-        body.addLayout(right, 2)
-        root.addLayout(body, 1)
+        foot.addWidget(self.btn_run)
+        foot.addWidget(self.btn_close)
+        root.addWidget(footer)
 
         self.job_finished.connect(self._on_job_finished)
-        # Defer heavy catalog / credits / install probe so the shell paints first
         QTimer.singleShot(0, self._populate_deferred)
 
     def _hue_for_key(self):
         return int((_entry_for_key(self.tool_key) or {}).get('hue') or 200)
 
+    def _toggle_credits(self, on):
+        self.txt_credits.setVisible(bool(on))
+
+    def _clear_flow(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.deleteLater()
+
+    def _make_pill(self, text, object_name, checkable=False):
+        btn = QPushButton(text)
+        btn.setObjectName(object_name)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setCheckable(checkable)
+        btn.setFlat(False)
+        return btn
+
     def _populate_deferred(self):
-        """Fill jobs/credits after the window is visible (keeps UI responsive)."""
+        """Fill hero / jobs / examples after the window is visible."""
         try:
             entry = _entry_for_key(self.tool_key) or {}
             icon = make_tool_icon(
                 self.label,
                 self._hue_for_key(),
-                size=(72, 48),
+                size=(96, 72),
                 installed=None,
                 icon_file=entry.get('icon') or '',
                 tool_key=self.tool_key,
             )
-            self._icon_lbl.setPixmap(icon.pixmap(QSize(72, 48)))
+            self._icon_lbl.setPixmap(icon.pixmap(QSize(96, 72)))
         except Exception:
             pass
+
+        spec = _spec_for_key(self.tool_key)
+        license_name = str(spec.get('license') or 'open source')
+        self.lbl_license_chip.setText(license_name)
+
         try:
             self.txt_credits.setPlainText(credits_text_for_tool(self.tool_key))
         except Exception:
             self.txt_credits.setPlainText(short_credits_for_tool(self.tool_key))
 
         self._jobs = jobs_for_tool(self.tool_key)
-        self.lst_jobs.clear()
-        for job in self._jobs:
-            item = QListWidgetItem(str(job.get('title') or job.get('id') or ''))
-            item.setData(Qt.ItemDataRole.UserRole, job)
-            self.lst_jobs.addItem(item)
-        if not self._jobs:
-            empty = QListWidgetItem('(No catalog jobs wired to this tool yet)')
-            empty.setFlags(Qt.ItemFlag.NoItemFlags)
-            self.lst_jobs.addItem(empty)
-        else:
-            self.lst_jobs.setCurrentRow(0)
-        self.lbl_stage.setText('')
+        self._rebuild_job_ui()
+        self.lbl_stage.setText('Ready when you are')
         QTimer.singleShot(50, self.check_and_offer_install)
+
+    def _rebuild_job_ui(self):
+        self._clear_flow(self.job_chip_flow)
+        self._job_buttons = []
+        if not self._jobs:
+            self.lbl_job_title.setText('No wired capability yet')
+            self.lbl_job_blurb.setText('This tool is listed, but no Hive catalog job maps to it yet.')
+            self.job_chip_host.hide()
+            self._selected_job = None
+            self._rebuild_examples([])
+            self.cmb_format.clear()
+            return
+
+        if len(self._jobs) == 1:
+            self.job_chip_host.hide()
+            self._apply_job(self._jobs[0])
+            return
+
+        # Multiple capabilities: chip picker
+        self.job_chip_host.show()
+        for job in self._jobs:
+            title = str(job.get('title') or job.get('id') or 'Job')
+            btn = self._make_pill(title, 'localToolPill', checkable=True)
+            btn.clicked.connect(lambda _=False, j=job: self._on_job_chip(j))
+            self.job_chip_flow.addWidget(btn)
+            self._job_buttons.append((btn, job))
+        self._on_job_chip(self._jobs[0])
+
+    def _on_job_chip(self, job):
+        for btn, j in self._job_buttons:
+            btn.setChecked(j is job)
+        self._apply_job(job)
+
+    def _apply_job(self, job):
+        self._selected_job = job if isinstance(job, dict) else None
+        if not self._selected_job:
+            self.lbl_job_title.setText('Select a capability')
+            self.lbl_job_blurb.setText('')
+            self._rebuild_examples([])
+            self.cmb_format.clear()
+            return
+        self.lbl_job_title.setText(str(self._selected_job.get('title') or ''))
+        self.lbl_job_blurb.setText(str(self._selected_job.get('blurb') or ''))
+        self._rebuild_examples(list(self._selected_job.get('examples') or []))
+        self.cmb_format.clear()
+        for fmt in list(self._selected_job.get('outputs') or ['txt']):
+            self.cmb_format.addItem(str(fmt))
+        placeholder = str(self._selected_job.get('placeholder') or '')
+        if placeholder and not self.txt_instruction.toPlainText().strip():
+            self.txt_instruction.setPlaceholderText(placeholder)
+
+    def _rebuild_examples(self, examples):
+        self._clear_flow(self.example_flow)
+        self._example_buttons = []
+        if not examples:
+            empty = QLabel('No quick examples for this capability.')
+            empty.setStyleSheet('color: #9aa3b5;')
+            self.example_flow.addWidget(empty)
+            return
+        for ex in examples:
+            text = str(ex)
+            btn = self._make_pill(text, 'localToolExample', checkable=False)
+            btn.setToolTip(text)
+            # Keep pill text snappy in the flow
+            if len(text) > 64:
+                btn.setText(text[:61] + '...')
+            btn.clicked.connect(lambda _=False, t=text: self._use_example(t))
+            self.example_flow.addWidget(btn)
+            self._example_buttons.append(btn)
+
+    def _use_example(self, text):
+        self.txt_instruction.setPlainText(str(text or ''))
 
     def check_and_offer_install(self):
         """After the window is up, prompt install if this PC still needs the app."""
@@ -1034,30 +1413,11 @@ class LocalToolWorkspaceDialog(QDialog):
         thread.finished.connect(thread.deleteLater)
         thread.start()
 
-    def _on_job_selected(self, current, _previous):
-        job = current.data(Qt.ItemDataRole.UserRole) if current else None
-        self._selected_job = job if isinstance(job, dict) else None
-        self.lst_examples.clear()
-        self.cmb_format.clear()
-        if not self._selected_job:
-            self.lbl_job_title.setText('Select a capability')
-            self.lbl_job_blurb.setText('')
-            return
-        self.lbl_job_title.setText(str(self._selected_job.get('title') or ''))
-        self.lbl_job_blurb.setText(str(self._selected_job.get('blurb') or ''))
-        for ex in list(self._selected_job.get('examples') or []):
-            self.lst_examples.addItem(str(ex))
-        outputs = list(self._selected_job.get('outputs') or ['txt'])
-        for fmt in outputs:
-            self.cmb_format.addItem(str(fmt))
-        placeholder = str(self._selected_job.get('placeholder') or '')
-        if placeholder and not self.txt_instruction.toPlainText().strip():
-            self.txt_instruction.setPlaceholderText(placeholder)
-
-    def _on_example_clicked(self, item):
-        if item is None:
-            return
-        self.txt_instruction.setPlainText(item.text())
+    def _accept_dropped_files(self, paths):
+        for path in paths or []:
+            if path and path not in self._pending_files and os.path.isfile(path):
+                self._pending_files.append(path)
+        self._refresh_files_label()
 
     def _add_files(self):
         job = self._selected_job or {}
@@ -1068,10 +1428,7 @@ class LocalToolWorkspaceDialog(QDialog):
             '',
             filt,
         )
-        for path in paths:
-            if path and path not in self._pending_files:
-                self._pending_files.append(path)
-        self._refresh_files_label()
+        self._accept_dropped_files(paths)
 
     def _clear_files(self):
         self._pending_files = []
@@ -1079,11 +1436,14 @@ class LocalToolWorkspaceDialog(QDialog):
 
     def _refresh_files_label(self):
         if not self._pending_files:
-            self.lbl_files.setText('No files selected')
+            self.drop_zone.set_file_summary(0, '')
             return
-        names = [os.path.basename(p) for p in self._pending_files[:4]]
-        more = '' if len(self._pending_files) <= 4 else ' (+%s)' % (len(self._pending_files) - 4)
-        self.lbl_files.setText('%s file(s): %s%s' % (len(self._pending_files), ', '.join(names), more))
+        names = [os.path.basename(p) for p in self._pending_files[:3]]
+        more = '' if len(self._pending_files) <= 3 else ' +%s more' % (len(self._pending_files) - 3)
+        self.drop_zone.set_file_summary(
+            len(self._pending_files),
+            ', '.join(names) + more,
+        )
 
     def _run_selected(self):
         if self._busy:
