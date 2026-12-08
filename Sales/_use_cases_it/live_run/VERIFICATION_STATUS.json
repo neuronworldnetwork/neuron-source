@@ -1,0 +1,46 @@
+{
+  "timezone": "Europe/Rome",
+  "updated": "2026-12-08T21:35:00+01:00",
+  "neuron_window": "NEURON - Libertà digitale",
+  "verified_live": [
+    {
+      "area": "business+education",
+      "capability": "Calendar create + list",
+      "method": "Calendar API HTTP /api/calendar/event/save + /api/calendar/list",
+      "result": "PASS",
+      "evidence": [
+        "evt_DEMO_BIZ_SOPRALLUOGO DEMO USECASE Sopralluogo Bellini 2026-12-09 10:30-11:15 Europe/Rome",
+        "evt_DEMO_EDU_TUTOR DEMO USECASE Lezione Tutor Matematica 2026-12-09 17:30-18:15 Europe/Rome"
+      ]
+    },
+    {
+      "area": "all",
+      "capability": "UI surfaces load (Market, Calendar, Vault, Contacts, Public Files, Diary, Neury page)",
+      "method": "NeuronProjector HTTPS screenshots earlier in session",
+      "result": "PASS",
+      "note": "Projector later became unstable when /api/neury/ask was hammered"
+    },
+    {
+      "area": "neury",
+      "capability": "Chiedi a Neury overlay opens with local models listed",
+      "method": "Desktop UIA saw window title Chiedi a Neury with Invia/Svuota/Market buttons",
+      "result": "PASS (observed), then closed",
+      "note": "Automation failed to keep overlay open and reliably submit Invia; prompts piled in the edit box without execution"
+    }
+  ],
+  "not_verified_yet_via_neury_tools": [
+    "market.publish (Furniture DEMO USECASE Tavolo Quercia Bellini)",
+    "rooms.create (DEMO USECASE Falegnameria Bellini)",
+    "market.publish Human Skills (DEMO USECASE Tutor Matematica Horizon)",
+    "diary.post",
+    "votes.create / votes.cast (DEMO USECASE Referendum piste ciclabili Rivara)",
+    "vault.store (interactive UI open via Neury tool)"
+  ],
+  "blocked_by": [
+    "https://127.0.0.1:12358/api/neury/ask hangs ~120-220s then drops projector connection",
+    "Desktop ask-bar automation initially typed into Cursor instead of Neuron",
+    "When Neury overlay was open, Enter/coordinate clicks did not click Invia; leftover text accumulated",
+    "Neury overlay later closed; reopen via automation not reliable without user click on Chiedi a Neury"
+  ],
+  "next_step_needed": "User opens Chiedi a Neury and leaves it open; agent resumes UIA clicks on Svuota/Invia for one prompt at a time and verifies DB/API side effects."
+}

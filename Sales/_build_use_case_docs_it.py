@@ -716,6 +716,24 @@ MODULES_IST = [
 ]
 
 
+def add_live_verification_banner(doc, area: str):
+    add_heading_bar(doc, "Stato verifica live (sessione corrente)", fill="8B2E2E")
+    add_callout(
+        doc,
+        "Cosa e' stato verificato davvero sul PC in esecuzione",
+        "PASS confermato: eventi calendario DEMO creati e riletiti via Calendar API "
+        "(Sopralluogo Bellini 09/12/2026 10:30; Tutor Matematica 09/12/2026 17:30, fuso Europe/Rome). "
+        "PASS UI: Market/Calendario/Vault raggiungibili da NeuronProjector. "
+        "Neury overlay 'Chiedi a Neury' e' stato osservato aperto con modelli locali, "
+        "ma l'invio automatico dei tool (market.publish, rooms.create, votes.create, diary.post) "
+        "NON e' ancora completato in questa sessione: /api/neury/ask sul Projector andava in timeout, "
+        "e l'automazione desktop non ha cliccato Invia in modo affidabile. "
+        f"Area documento: {area}. Non presentare i KPI di scenario come log di un run Neury gia' chiuso.",
+        fill=SOFT2,
+        border="8B2E2E",
+    )
+
+
 def build_business_docx():
     doc = new_doc()
     add_heading_bar(
@@ -723,6 +741,7 @@ def build_business_docx():
         "Neuron in azione — Business",
         "Caso dimostrativo: Falegnameria Bellini (PMI artigiana) · Digital HQ peer-to-peer",
     )
+    add_live_verification_banner(doc, "Business")
     add_body(
         doc,
         "Questo documento illustra un caso d'uso che Neuron e' gia' in grado di eseguire: "
@@ -852,6 +871,7 @@ def build_education_docx():
         "Neuron in azione — Education",
         "Caso dimostrativo: Accademia Horizon · tutor marketplace, classe digitale, video aumentati",
     )
+    add_live_verification_banner(doc, "Education")
     add_body(
         doc,
         "Neuron non e' un LMS generico: e' una rete privata dove scuola, tutor e famiglie condividono "
@@ -964,6 +984,7 @@ def build_institutions_docx():
         "Neuron in azione — Istituzioni",
         "Caso dimostrativo: Comune di Rivara · referendum, ACL documentali, vault, sportello normativo",
     )
+    add_live_verification_banner(doc, "Istituzioni")
     add_body(
         doc,
         "Per enti e pubbliche amministrazioni Neuron offre una rete privata: consultazioni con scope "
