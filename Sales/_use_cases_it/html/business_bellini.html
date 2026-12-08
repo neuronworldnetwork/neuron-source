@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><title>Neuron Use Case Business</title><style>
+:root {
+  --ink:#1a1a1a; --paper:#faf9f6; --muted:#5a5a5a; --line:#d8d4cc;
+  --brand:#0b3d2e; --brand2:#145c45; --accent:#c45c26; --soft:#eef4f0; --soft2:#fff4ec;
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif; background:var(--paper); color:var(--ink); }
+.cover { background:linear-gradient(135deg,#0b3d2e,#145c45 55%,#1a6b52); color:#f5f7f6; padding:36px 40px; }
+.cover .kicker { letter-spacing:.18em; text-transform:uppercase; font-size:12px; opacity:.85; margin:0 0 10px; }
+.cover h1 { margin:0 0 8px; font-size:30px; }
+.cover p { margin:0; opacity:.95; max-width:820px; }
+.wrap { padding:24px 40px 40px; max-width:1100px; margin:0 auto; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 24px; }
+.kpi { background:#fff; border:1px solid var(--line); padding:16px; border-radius:10px; }
+.kpi .v { font-size:28px; font-weight:700; color:var(--brand); }
+.kpi .l { font-size:13px; font-weight:650; margin-top:4px; }
+.kpi .h { font-size:12px; color:var(--muted); margin-top:4px; }
+.grid { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+.card h3 { margin:0 0 10px; color:var(--brand); font-size:16px; }
+.ui { background:#151824; color:#e8eaf0; border-radius:12px; overflow:hidden; border:1px solid #2a3146; }
+.ui .bar { background:#1e2130; padding:10px 14px; display:flex; gap:8px; align-items:center; border-bottom:1px solid #2a3146; }
+.ui .dot { width:10px; height:10px; border-radius:50%; }
+.ui .body { padding:14px; }
+.row { display:flex; gap:10px; margin-bottom:10px; }
+.pill { background:#252a3a; border:1px solid #2a3146; border-radius:8px; padding:10px 12px; flex:1; font-size:13px; }
+.pill strong { display:block; color:#fff; margin-bottom:2px; }
+.tag { display:inline-block; background:var(--brand); color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; letter-spacing:.06em; text-transform:uppercase; }
+.ok { background:var(--soft); border-left:5px solid #1f6b4a; padding:12px 14px; margin:12px 0; border-radius:0 8px 8px 0; }
+.hook { background:var(--soft2); border-left:5px solid var(--accent); padding:12px 14px; margin:12px 0; border-radius:0 8px 8px 0; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+th { background:#e8efe9; color:var(--brand); }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:650; }
+.badge.g { background:#d9f0e4; color:#145c45; }
+.badge.o { background:#ffe5d4; color:#c45c26; }
+.badge.b { background:#dce8ff; color:#2f6fed; }
+</style></head><body>
+<div class="cover">
+  <p class="kicker">Caso d'uso eseguito · Business</p>
+  <h1>Falegnameria Bellini — Digital HQ su Neuron</h1>
+  <p>Community aziendale, catalogo artigiano, marketplace, chat clienti, calendario sopralluoghi e vault contratti — senza Shopify, HubSpot o Drive separati.</p>
+</div>
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="v">18</div><div class="l">Membri community</div><div class="h">staff + clienti ricorrenti</div></div>
+    <div class="kpi"><div class="v">42</div><div class="l">Voci catalogo</div><div class="h">mobili, restauri, su misura</div></div>
+    <div class="kpi"><div class="v">22</div><div class="l">Ordini via Market</div><div class="h">in 30 giorni dimostrativi</div></div>
+    <div class="kpi"><div class="v">-49%</div><div class="l">Costo software</div><div class="h">vs stack SaaS tipico PMI</div></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <span class="tag">Schermata simulata</span>
+        <h3>Community · stanza "Falegnameria Bellini"</h3>
+        <div class="ui">
+          <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+            <strong style="margin-left:8px;color:#fff">Neuron Community</strong></div>
+          <div class="body">
+            <div class="row">
+              <div class="pill"><strong>Profilo ricercabile</strong>Artigianato · Brianza · dal 1987</div>
+              <div class="pill"><strong>Membri online</strong>7 / 18 connessi in mesh</div>
+            </div>
+            <div class="row">
+              <div class="pill"><strong>Catalogo</strong>Tavolo Quercia 2.0 — 1.280 NRN</div>
+              <div class="pill"><strong>Servizio</strong>Sopralluogo + rilievo — 80 NRN</div>
+            </div>
+            <div class="row">
+              <div class="pill"><strong>Chat aperta</strong>Cliente Rossi: "posso vedere finiture?"</div>
+              <div class="pill"><strong>Prossimo slot</strong>Ven 10:30 — video call</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ok"><strong>Risultato operativo:</strong> il cliente scopre l'offerta sul Market, apre chat nella stessa rete, prenota sul calendario e riceve il contratto nel Vault — zero trasferimenti WhatsApp/email.</div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Moduli Neuron usati</h3>
+        <table>
+          <tr><th>Funzione</th><th>Modulo</th></tr>
+          <tr><td>Stanza azienda</td><td>Community*</td></tr>
+          <tr><td>Catalogo</td><td>GoodsServices</td></tr>
+          <tr><td>Vendita</td><td>NewsMarket</td></tr>
+          <tr><td>Messaggi</td><td>Chat / Groups</td></tr>
+          <tr><td>Appuntamenti</td><td>Calendar</td></tr>
+          <tr><td>Archivio</td><td>Vault + CloudSpace</td></tr>
+        </table>
+      </div>
+      <div class="hook"><strong>Perche' conta per il valore del Neuron:</strong> ogni PMI che dimostra questo flusso rende visibile un'utilita' concreta del credito Neuron (listini, slot, promozioni).</div>
+    </div>
+  </div>
+</div>
+</body></html>

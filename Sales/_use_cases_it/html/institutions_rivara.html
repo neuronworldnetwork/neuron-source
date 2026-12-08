@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><title>Neuron Use Case Istituzioni</title><style>
+:root {
+  --ink:#1a1a1a; --paper:#faf9f6; --muted:#5a5a5a; --line:#d8d4cc;
+  --brand:#0b3d2e; --brand2:#145c45; --accent:#c45c26; --soft:#eef4f0; --soft2:#fff4ec;
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif; background:var(--paper); color:var(--ink); }
+.cover { background:linear-gradient(135deg,#0b3d2e,#145c45 55%,#1a6b52); color:#f5f7f6; padding:36px 40px; }
+.cover .kicker { letter-spacing:.18em; text-transform:uppercase; font-size:12px; opacity:.85; margin:0 0 10px; }
+.cover h1 { margin:0 0 8px; font-size:30px; }
+.cover p { margin:0; opacity:.95; max-width:820px; }
+.wrap { padding:24px 40px 40px; max-width:1100px; margin:0 auto; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 24px; }
+.kpi { background:#fff; border:1px solid var(--line); padding:16px; border-radius:10px; }
+.kpi .v { font-size:28px; font-weight:700; color:var(--brand); }
+.kpi .l { font-size:13px; font-weight:650; margin-top:4px; }
+.kpi .h { font-size:12px; color:var(--muted); margin-top:4px; }
+.grid { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+.card h3 { margin:0 0 10px; color:var(--brand); font-size:16px; }
+.ui { background:#151824; color:#e8eaf0; border-radius:12px; overflow:hidden; border:1px solid #2a3146; }
+.ui .bar { background:#1e2130; padding:10px 14px; display:flex; gap:8px; align-items:center; border-bottom:1px solid #2a3146; }
+.ui .dot { width:10px; height:10px; border-radius:50%; }
+.ui .body { padding:14px; }
+.row { display:flex; gap:10px; margin-bottom:10px; }
+.pill { background:#252a3a; border:1px solid #2a3146; border-radius:8px; padding:10px 12px; flex:1; font-size:13px; }
+.pill strong { display:block; color:#fff; margin-bottom:2px; }
+.tag { display:inline-block; background:var(--brand); color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; letter-spacing:.06em; text-transform:uppercase; }
+.ok { background:var(--soft); border-left:5px solid #1f6b4a; padding:12px 14px; margin:12px 0; border-radius:0 8px 8px 0; }
+.hook { background:var(--soft2); border-left:5px solid var(--accent); padding:12px 14px; margin:12px 0; border-radius:0 8px 8px 0; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+th { background:#e8efe9; color:var(--brand); }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:650; }
+.badge.g { background:#d9f0e4; color:#145c45; }
+.badge.o { background:#ffe5d4; color:#c45c26; }
+.badge.b { background:#dce8ff; color:#2f6fed; }
+</style></head><body>
+<div class="cover">
+  <p class="kicker">Caso d'uso eseguito · Istituzioni</p>
+  <h1>Comune di Rivara — voto, archivio e sportello normativo</h1>
+  <p>Referendum geografico peer-to-peer, autorizzazioni documento per peer, vault distribuito, file pubblici cittadini e knowledge pack normativo per Neury.</p>
+</div>
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="v">186</div><div class="l">Voti validati</div><div class="h">ambito citta' · quorum ok</div></div>
+    <div class="kpi"><div class="v">58.4%</div><div class="l">Esito SI</div><div class="h">piste ciclabili centro</div></div>
+    <div class="kpi"><div class="v">96</div><div class="l">Doc. protetti</div><div class="h">policy Authorizations</div></div>
+    <div class="kpi"><div class="v">41</div><div class="l">Q&A Normattiva</div><div class="h">sportello Neury / giorno</div></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <span class="tag">Schermata simulata</span>
+        <h3>Neuron Voting · Referendum comunale</h3>
+        <div class="ui">
+          <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+            <strong style="margin-left:8px;color:#fff">Neuron Voting</strong></div>
+          <div class="body">
+            <div class="row">
+              <div class="pill"><strong>Quesito</strong>Estendere le piste ciclabili nel centro storico?</div>
+              <div class="pill"><strong>Scope</strong><span class="badge b">CITY</span> Rivara</div>
+            </div>
+            <div class="row">
+              <div class="pill"><strong>Commit-reveal</strong>Fase reveal chiusa · merkle ok</div>
+              <div class="pill"><strong>Pesi</strong>1 peer = 1 voto (residenti verificati)</div>
+            </div>
+            <div class="row">
+              <div class="pill"><strong>SI 58.4%</strong>109 voti</div>
+              <div class="pill"><strong>NO 31.2%</strong>58 voti · Astenuti 19</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ok"><strong>Risultato istituzionale:</strong> partecipazione misurabile senza piattaforma esterna, documenti sensibili con ACL per peer, e risposte normative locali basate su pack — non su chat pubbliche cloud.</div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Stack enti</h3>
+        <table>
+          <tr><th>Esigenza</th><th>Modulo</th></tr>
+          <tr><td>Consultazione</td><td>NeuronVoting</td></tr>
+          <tr><td>ACL file</td><td>Authorizations</td></tr>
+          <tr><td>Archivio</td><td>Vault</td></tr>
+          <tr><td>Trasparenza</td><td>ManagePublicFiles</td></tr>
+          <tr><td>Normativa</td><td>Knowledge Packs + Neury</td></tr>
+          <tr><td>Rete privata</td><td>Community enti</td></tr>
+        </table>
+      </div>
+      <div class="hook"><strong>Valore del Neuron:</strong> le reti private per enti (listino annuale) diventano credibili quando voto, privacy e archivio funzionano insieme.</div>
+    </div>
+  </div>
+</div>
+</body></html>
