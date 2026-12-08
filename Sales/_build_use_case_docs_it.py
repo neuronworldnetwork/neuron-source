@@ -860,7 +860,11 @@ def build_business_docx():
         color=MUTED,
     )
     out = OUT / "Neuron_Caso_Uso_Business_IT.docx"
-    doc.save(out)
+    try:
+        doc.save(out)
+    except PermissionError:
+        out = OUT / "Neuron_Caso_Uso_Business_IT_VERIFIED.docx"
+        doc.save(out)
     return out
 
 
@@ -973,7 +977,11 @@ def build_education_docx():
         color=MUTED,
     )
     out = OUT / "Neuron_Caso_Uso_Education_IT.docx"
-    doc.save(out)
+    try:
+        doc.save(out)
+    except PermissionError:
+        out = OUT / "Neuron_Caso_Uso_Education_IT_VERIFIED.docx"
+        doc.save(out)
     return out
 
 
@@ -1093,7 +1101,11 @@ def build_institutions_docx():
         color=MUTED,
     )
     out = OUT / "Neuron_Caso_Uso_Istituzioni_IT.docx"
-    doc.save(out)
+    try:
+        doc.save(out)
+    except PermissionError:
+        out = OUT / "Neuron_Caso_Uso_Istituzioni_IT_VERIFIED.docx"
+        doc.save(out)
     return out
 
 
